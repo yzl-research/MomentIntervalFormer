@@ -1,0 +1,92 @@
+# MomentIntervalFormer
+
+PyTorch implementation, benchmark runners, plotting code, and result logs for:
+
+> **MomentIntervalFormer: observed-moment and continuous-time learning for irregular ICU and wearable time-series classification**
+
+## Repository Layout
+
+```text
+MomentIntervalFormer/
+├── LICENSE
+├── README.md
+├── requirements.txt
+├── moment_interval_former/
+│   ├── __init__.py                             # Package exports
+│   ├── model.py                                # ContinuousTimeEncoding and MomentIntervalFormer
+│   ├── baselines.py                            # Capacity-matched baseline re-implementations (SeFT, Raindrop, Warpformer, t-PatchGNN, TimeCHEATLite, HiPatchLite)
+│   ├── data.py                                 # P12, P19, PAMAP2 loaders, train-only standardization, and corruption transforms
+│   └── training.py                             # Training loops, evaluation metrics, and paired statistical tests
+├── scripts/
+│   ├── run_main_benchmarks.py                  # Main benchmark & ablation runner
+│   ├── run_p12_disjoint_and_pam_checks.py      # Record-disjoint P12, PAM LR probe, and second mask seed runner
+│   ├── run_p12_disjoint_baselines_and_mlp.py   # Five-baseline record-disjoint P12 & matched 9-D MLP dropout runner
+│   ├── run_p12_disjoint_raindrop.py            # Record-disjoint P12 Raindrop runner
+│   ├── run_supplementary_controls.py           # Supplementary controls (2025 baselines, 2x2 Norm grid, occlusion)
+│   ├── run_branchb_shuffle_and_normte.py       # Branch-B step permutation & horizon-normalized TE runner
+│   └── plot_paper_figures.py                   # Regenerates Figs. 1--5 from ./results/
+└── results/
+    ├── main_benchmarks_log.txt                 # Main benchmark suite (P12 official, P19, PAM-5F, LOSO, ablations, dropout)
+    ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, SeFT, Ours-9D/14D), PAM LR & seed checks
+    ├── p12_disjoint_baselines_and_mlp.json     # Record-disjoint P12 (Warpformer, t-PatchGNN, 9-D MLPs) & 9-D MLP dropout
+    ├── p12_disjoint_raindrop.json              # Record-disjoint P12 (Raindrop)
+    ├── supplementary_controls.json             # Appendix B controls (2025 adaptations, 2x2 Norm, equal-step, 5-fold occlusion)
+    └── branchb_shuffle_and_normte.json         # Appendix B controls (Branch-B step shuffle, NormTE)
+```
+
+## File Mapping
+
+| Script | Result Log | Manuscript Sections & Figures |
+| :--- | :--- | :--- |
+| `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4, Figs. 2(b--d), 3(a), 4, 5(a) |
+| `scripts/run_p12_disjoint_and_pam_checks.py` | `results/p12_disjoint_and_pam_checks.json` | Table A2(A--C), Fig. 2(a) |
+| `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table A2(A), Table 3, Figs. 2(a), 3(b), 4 |
+| `scripts/run_p12_disjoint_raindrop.py` | `results/p12_disjoint_raindrop.json` | Table A2(A), Fig. 2(a) |
+| `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | Appendix B (Table B2A--B), Figs. 3(b), 5(b) |
+| `scripts/run_branchb_shuffle_and_normte.py` | `results/branchb_shuffle_and_normte.json` | Appendix B (Table B2A--B) |
+| `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
+
+## Public Datasets
+
+To comply with dataset redistribution terms, raw data files are not included. Download the original public benchmarks from their official sources:
+
+1. **PhysioNet Challenge 2012 (P12)**: <https://physionet.org/content/challenge-2012/> (preprocessed via the standard `mims-harvard/Raindrop` `P12data` scripts: `ParseData.py`, `IrregularSampling.py`, `remove_outliers.py`).
+2. **PhysioNet Challenge 2019 (P19)**: <https://physionet.org/content/challenge-2019/> (whole-stay filtering $2 \le L \le 59$\,h as specified in Appendix A).
+3. **PAMAP2**: <https://archive.ics.uci.edu/dataset/231/pamap2+physical+activity+monitoring> (subjects 101--108, non-overlapping 6\,s windows $T=600$, 60\% uniform observation mask).
+
+## CPU Verification
+
+Run the built-in synthetic-data smoke checks and regenerate all five figures from `./results/` without downloading datasets:
+
+```bash
+pip install -r requirements.txt
+python scripts/run_supplementary_controls.py --smoke_test
+python scripts/run_branchb_shuffle_and_normte.py --smoke_test
+python scripts/plot_paper_figures.py
+```
+
+Figures (`fig1`--`fig5` in `.pdf` and `.png`) are written to `./figures_reproduced/`.
+
+## Full GPU Reproduction
+
+Experiments were run in PyTorch on a single NVIDIA Tesla T4 GPU (16 GB VRAM) using FP16 mixed precision for backbone layers, FP32 accumulation for Branch B moment descriptors, and fold seeds `{43, 44, 45, 46, 47}`:
+
+```bash
+# Main benchmark suite (P12 official splits, P19, PAM-NoOverlap, 8-fold LOSO PAM, feature ablations, sensor dropout)
+python scripts/run_main_benchmarks.py --data_root ./data > main_benchmarks_log.txt
+
+# Record-disjoint P12, PAM LR probe, and second mask seed
+python scripts/run_p12_disjoint_and_pam_checks.py --data_root ./data --out_dir ./out_p12_disjoint
+
+# Record-disjoint P12 extensions (capacity-matched Warpformer, t-PatchGNN, 9-D MLPs, Raindrop)
+python scripts/run_p12_disjoint_baselines_and_mlp.py --data_root ./data --out_dir ./out_p12_baselines
+python scripts/run_p12_disjoint_raindrop.py --data_root ./data --out_dir ./out_p12_raindrop
+
+# Supplementary T4 controls (Appendix B, Table B2 & Fig. 5b)
+python scripts/run_supplementary_controls.py --blocks 1,2,3,4,5 --data_root ./data --out_dir ./out_supplementary_controls
+python scripts/run_branchb_shuffle_and_normte.py --data_root ./data --out_dir ./out_branchb_controls
+```
+
+## License
+
+Released under the [MIT License](LICENSE).
