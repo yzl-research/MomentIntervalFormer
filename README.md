@@ -24,14 +24,26 @@ MomentIntervalFormer/
 │   ├── run_p12_disjoint_raindrop.py            # Record-disjoint P12 Raindrop runner
 │   ├── run_supplementary_controls.py           # Supplementary controls (2025 baselines, 2x2 Norm grid, occlusion)
 │   ├── run_branchb_shuffle_and_normte.py       # Branch-B step permutation & horizon-normalized TE runner
-│   └── plot_paper_figures.py                   # Regenerates Figs. 1--5 from ./results/
+│   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 from ./results/
+│   └── official_baselines/                     # Direct verification against 6 official external repositories (Table B3)
+│       ├── run_official_warpformer_raindrop.py # Warpformer & Raindrop_v2 official runners
+│       ├── run_official_tpatchgnn.py           # t-PatchGNN official runner
+│       ├── run_official_timecheat.py           # TimeCHEAT official runner
+│       ├── run_official_hipatch.py             # Hi-Patch official runner
+│       └── run_official_seft.py                # SeFT (TensorFlow) official runner
 └── results/
     ├── main_benchmarks_log.txt                 # Main benchmark suite (P12 official, P19, PAM-5F, LOSO, ablations, dropout)
     ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, SeFT, Ours-9D/14D), PAM LR & seed checks
     ├── p12_disjoint_baselines_and_mlp.json     # Record-disjoint P12 (Warpformer, t-PatchGNN, 9-D MLPs) & 9-D MLP dropout
     ├── p12_disjoint_raindrop.json              # Record-disjoint P12 (Raindrop)
     ├── supplementary_controls.json             # Appendix B controls (2025 adaptations, 2x2 Norm, equal-step, 5-fold occlusion)
-    └── branchb_shuffle_and_normte.json         # Appendix B controls (Branch-B step shuffle, NormTE)
+    ├── branchb_shuffle_and_normte.json         # Appendix B controls (Branch-B step shuffle, NormTE)
+    └── official_baselines/                     # Verbatim JSON logs for 6/6 official repository runs (Table B3)
+        ├── official_baselines_results.json     # Warpformer & Raindrop_v2 (plus Fold-1 Ours-9D parity check)
+        ├── official_tpatchgnn_results.json     # t-PatchGNN
+        ├── official_remaining_results.json     # TimeCHEAT
+        ├── official_hipatch_seft_results.json  # Hi-Patch
+        └── official_seft_results.json          # SeFT
 ```
 
 ## File Mapping
@@ -44,6 +56,7 @@ MomentIntervalFormer/
 | `scripts/run_p12_disjoint_raindrop.py` | `results/p12_disjoint_raindrop.json` | Table A2(A), Fig. 2(a) |
 | `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | Appendix B (Table B2A--B), Figs. 3(b), 5(b) |
 | `scripts/run_branchb_shuffle_and_normte.py` | `results/branchb_shuffle_and_normte.json` | Appendix B (Table B2A--B) |
+| `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Appendix B (Table B3) |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -86,6 +99,21 @@ python scripts/run_p12_disjoint_raindrop.py --data_root ./data --out_dir ./out_p
 python scripts/run_supplementary_controls.py --blocks 1,2,3,4,5 --data_root ./data --out_dir ./out_supplementary_controls
 python scripts/run_branchb_shuffle_and_normte.py --data_root ./data --out_dir ./out_branchb_controls
 ```
+
+## Official External Repository Verification (Table B3)
+
+The `scripts/official_baselines/` scripts reproduce direct verification against all six official upstream repositories on the identical record-disjoint PhysioNet 2012 5-fold splits ($N_{\text{oof}}=11{,}988$, fold-internal train-only standardization, integer seeds `{43..47}`, 20 epochs, inverse-prevalence weighted loss, validation-AUROC selection on a single Tesla T4 16 GB):
+
+| Baseline | Upstream Repository & Pinned Commit | Runner Script | Result JSON |
+| :--- | :--- | :--- | :--- |
+| `Warpformer` | `imJiawen/Warpformer` @ `377d64d` | `scripts/official_baselines/run_official_warpformer_raindrop.py` | `results/official_baselines/official_baselines_results.json` |
+| `Raindrop_v2` | `mims-harvard/Raindrop` @ `892eb57` | `scripts/official_baselines/run_official_warpformer_raindrop.py` | `results/official_baselines/official_baselines_results.json` |
+| `t-PatchGNN` | `usail-hkust/t-PatchGNN` @ `939e0f5` | `scripts/official_baselines/run_official_tpatchgnn.py` | `results/official_baselines/official_tpatchgnn_results.json` |
+| `TimeCHEAT` | `Alrash/TimeCHEAT` @ `2070bfc` | `scripts/official_baselines/run_official_timecheat.py` | `results/official_baselines/official_remaining_results.json` |
+| `Hi-Patch` | `qianlima-lab/Hi-Patch` @ `ae3cb7c` | `scripts/official_baselines/run_official_hipatch.py` | `results/official_baselines/official_hipatch_seft_results.json` |
+| `SeFT` | `BorgwardtLab/Set_Functions_for_Time_Series` @ `6abd69c` | `scripts/official_baselines/run_official_seft.py` | `results/official_baselines/official_seft_results.json` |
+
+Each script was executed standalone on Kaggle Tesla T4 (cloning the upstream repository at the pinned SHA inside the working runtime; installing `reformer_pytorch` for `t-PatchGNN`, using `torch_geometric.utils.scatter` in place of compiled `torch_scatter` for `Raindrop_v2`/`Hi-Patch`, and running `SeFT` under TensorFlow 2.21 + `tf-keras` with `seft/models/__init__.py` skipping legacy TF1 `phased_lstm.py`).
 
 ## License
 

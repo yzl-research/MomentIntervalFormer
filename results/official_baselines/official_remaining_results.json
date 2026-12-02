@@ -1,0 +1,286 @@
+{
+  "gpu": "Tesla T4",
+  "torch_version": "2.11.0+cu130",
+  "packages": {
+    "einops": "0.8.2",
+    "torch_geometric": "2.8.1"
+  },
+  "repo_shas": {
+    "Raindrop": "892eb57",
+    "TimeCHEAT": "2070bfc",
+    "Hi-Patch": "ae3cb7c",
+    "SeFT": "6abd69c"
+  },
+  "references": {
+    "Ours-9D": {
+      "raw1": [
+        85.2508,
+        86.318,
+        85.6586,
+        86.1245,
+        85.6082
+      ],
+      "raw2": [
+        51.8854,
+        56.0818,
+        50.5195,
+        56.2935,
+        55.5818
+      ],
+      "sec_per_fold": 39.3,
+      "params": 106369
+    },
+    "compact_baselines": {
+      "TimeCHEAT": {
+        "raw1": [
+          84.8964,
+          86.5728,
+          85.059,
+          85.2984,
+          85.8176
+        ],
+        "raw2": [
+          47.4951,
+          54.1347,
+          52.0558,
+          49.0964,
+          52.5886
+        ],
+        "sec_per_fold": 86.6,
+        "params": 104953
+      },
+      "TimeCHEAT-Wide": {
+        "raw1": [
+          85.989,
+          86.6394,
+          85.8519,
+          85.5346,
+          86.1234
+        ],
+        "raw2": [
+          52.7271,
+          54.1901,
+          52.9877,
+          51.4673,
+          52.7817
+        ],
+        "sec_per_fold": 115.5,
+        "params": 210393
+      },
+      "Hi-Patch": {
+        "raw1": [
+          83.4678,
+          85.1837,
+          82.5884,
+          83.0954,
+          83.4779
+        ],
+        "raw2": [
+          45.4197,
+          51.4202,
+          46.282,
+          49.5232,
+          48.6055
+        ],
+        "sec_per_fold": 98.9,
+        "params": 104378
+      },
+      "SeFT": {
+        "raw1": [
+          83.526,
+          85.207,
+          82.5806,
+          84.4924,
+          83.4322
+        ],
+        "raw2": [
+          45.4483,
+          51.5254,
+          44.8133,
+          51.5228,
+          49.0591
+        ],
+        "sec_per_fold": 61.8,
+        "params": 92289
+      }
+    }
+  },
+  "check0_parity_fold1": {
+    "params": 106369,
+    "auroc": 85.2508,
+    "ref_auroc": 85.2508,
+    "diff_auroc": 0.0,
+    "auprc": 51.8854,
+    "ref_auprc": 51.8854,
+    "diff_auprc": 0.0,
+    "sec": 37.6
+  },
+  "folds_in_progress": {
+    "TimeCHEAT-Official": [
+      {
+        "fold": 1,
+        "seed": 43,
+        "val_auroc": 80.72,
+        "auroc": 80.1817,
+        "auprc": 41.3608,
+        "brier": 0.19477,
+        "sec": 3228.2,
+        "eff_bs": 64
+      },
+      {
+        "fold": 2,
+        "seed": 44,
+        "val_auroc": 59.1127,
+        "auroc": 65.4982,
+        "auprc": 25.7591,
+        "brier": 0.20663,
+        "sec": 3219.4,
+        "eff_bs": 64
+      },
+      {
+        "fold": 3,
+        "seed": 45,
+        "val_auroc": 77.4302,
+        "auroc": 75.4689,
+        "auprc": 32.396,
+        "brier": 0.16481,
+        "sec": 3268.8,
+        "eff_bs": 64
+      },
+      {
+        "fold": 4,
+        "seed": 46,
+        "val_auroc": 56.3668,
+        "auroc": 54.0161,
+        "auprc": 17.2834,
+        "brier": 0.24054,
+        "sec": 3252.8,
+        "eff_bs": 64
+      },
+      {
+        "fold": 5,
+        "seed": 47,
+        "val_auroc": 78.4576,
+        "auroc": 76.3262,
+        "auprc": 36.5839,
+        "brier": 0.176,
+        "sec": 3295.1,
+        "eff_bs": 64
+      }
+    ],
+    "Hi-Patch-Official": [
+      {
+        "fold": 1,
+        "seed": 43,
+        "val_auroc": 86.4553,
+        "auroc": 83.2792,
+        "auprc": 47.5976,
+        "brier": 0.16766,
+        "sec": 1893.3,
+        "eff_bs": 16
+      }
+    ]
+  },
+  "models": {
+    "TimeCHEAT-Official": {
+      "n_folds": 5,
+      "raw1": [
+        80.1817,
+        65.4982,
+        75.4689,
+        54.0161,
+        76.3262
+      ],
+      "raw2": [
+        41.3608,
+        25.7591,
+        32.396,
+        17.2834,
+        36.5839
+      ],
+      "raw_brier": [
+        0.19477,
+        0.20663,
+        0.16481,
+        0.24054,
+        0.176
+      ],
+      "m1": 70.3,
+      "s1": 10.59,
+      "ci1": [
+        57.14,
+        83.45
+      ],
+      "m2": 30.68,
+      "s2": 9.43,
+      "ci2": [
+        18.97,
+        42.38
+      ],
+      "brier_mean": 0.1966,
+      "brier_std": 0.0295,
+      "params": 669627,
+      "sec_per_fold": 3252.9,
+      "eff_bs": 64,
+      "repo_sha": "2070bfc",
+      "protocol": "rf=96,pa=8,l=2,ld=128,fl=3,ep=20,bs=64,AdamW1e-3",
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": 15.4938,
+        "pt_auroc": 0.034076,
+        "d_auroc": 1.41,
+        "delta_auprc": 23.3958,
+        "pt_auprc": 0.009605,
+        "d_auprc": 2.08
+      },
+      "vs_compact": {
+        "vs": "TimeCHEAT-Compact",
+        "delta_auroc": 15.2306,
+        "pt_auroc": 0.034467,
+        "d_auroc": 1.41,
+        "delta_auprc": 20.3975,
+        "pt_auprc": 0.011111,
+        "d_auprc": 2.0
+      }
+    },
+    "Hi-Patch-Official": {
+      "n_folds": 1,
+      "raw1": [
+        83.2792
+      ],
+      "raw2": [
+        47.5976
+      ],
+      "raw_brier": [
+        0.16766
+      ],
+      "m1": 83.28,
+      "s1": 0.0,
+      "ci1": [
+        83.28,
+        83.28
+      ],
+      "m2": 47.6,
+      "s2": 0.0,
+      "ci2": [
+        47.6,
+        47.6
+      ],
+      "brier_mean": 0.1677,
+      "brier_std": 0.0,
+      "params": 180098,
+      "sec_per_fold": 1893.3,
+      "eff_bs": 16,
+      "repo_sha": "ae3cb7c",
+      "protocol": "ps=6,stride=6,npatch=8,hd=64,ep=20,bs=16,Adam1e-3",
+      "vs_ours9d": {
+        "note": "only 1 fold(s) completed"
+      },
+      "vs_compact": {
+        "note": "only 1 fold(s) completed"
+      }
+    }
+  },
+  "errors": {},
+  "elapsed_min": 306.77
+}

@@ -1,0 +1,202 @@
+{
+  "gpu": "Tesla T4",
+  "torch_version": "2.11.0+cu130",
+  "packages": {
+    "einops": "0.8.2",
+    "torch_geometric": "2.8.1"
+  },
+  "repo_shas": {
+    "Raindrop": "892eb57",
+    "Hi-Patch": "ae3cb7c",
+    "SeFT": "6abd69c"
+  },
+  "references": {
+    "Ours-9D": {
+      "raw1": [
+        85.2508,
+        86.318,
+        85.6586,
+        86.1245,
+        85.6082
+      ],
+      "raw2": [
+        51.8854,
+        56.0818,
+        50.5195,
+        56.2935,
+        55.5818
+      ],
+      "sec_per_fold": 39.3,
+      "params": 106369
+    },
+    "compact_baselines": {
+      "Hi-Patch": {
+        "raw1": [
+          83.4678,
+          85.1837,
+          82.5884,
+          83.0954,
+          83.4779
+        ],
+        "raw2": [
+          45.4197,
+          51.4202,
+          46.282,
+          49.5232,
+          48.6055
+        ],
+        "sec_per_fold": 98.9,
+        "params": 104378
+      },
+      "SeFT": {
+        "raw1": [
+          83.526,
+          85.207,
+          82.5806,
+          84.4924,
+          83.4322
+        ],
+        "raw2": [
+          45.4483,
+          51.5254,
+          44.8133,
+          51.5228,
+          49.0591
+        ],
+        "sec_per_fold": 61.8,
+        "params": 92289
+      }
+    }
+  },
+  "check0_parity_fold1": {
+    "params": 106369,
+    "auroc": 85.2508,
+    "ref_auroc": 85.2508,
+    "diff_auroc": 0.0,
+    "auprc": 51.8854,
+    "ref_auprc": 51.8854,
+    "diff_auprc": 0.0,
+    "sec": 40.4
+  },
+  "folds_in_progress": {
+    "Hi-Patch-Official": [
+      {
+        "fold": 1,
+        "seed": 43,
+        "val_auroc": 86.7556,
+        "auroc": 85.3722,
+        "auprc": 50.5301,
+        "brier": 0.1274,
+        "sec": 1850.4,
+        "eff_bs": 16
+      },
+      {
+        "fold": 2,
+        "seed": 44,
+        "val_auroc": 85.3619,
+        "auroc": 86.8002,
+        "auprc": 55.2459,
+        "brier": 0.11763,
+        "sec": 1845.8,
+        "eff_bs": 16
+      },
+      {
+        "fold": 3,
+        "seed": 45,
+        "val_auroc": 84.6338,
+        "auroc": 84.4994,
+        "auprc": 48.2623,
+        "brier": 0.10428,
+        "sec": 1845.0,
+        "eff_bs": 16
+      },
+      {
+        "fold": 4,
+        "seed": 46,
+        "val_auroc": 83.7668,
+        "auroc": 84.6416,
+        "auprc": 49.7898,
+        "brier": 0.11305,
+        "sec": 1834.2,
+        "eff_bs": 16
+      },
+      {
+        "fold": 5,
+        "seed": 47,
+        "val_auroc": 88.1687,
+        "auroc": 84.4125,
+        "auprc": 49.3843,
+        "brier": 0.11876,
+        "sec": 1832.6,
+        "eff_bs": 16
+      }
+    ]
+  },
+  "models": {
+    "Hi-Patch-Official": {
+      "n_folds": 5,
+      "raw1": [
+        85.3722,
+        86.8002,
+        84.4994,
+        84.6416,
+        84.4125
+      ],
+      "raw2": [
+        50.5301,
+        55.2459,
+        48.2623,
+        49.7898,
+        49.3843
+      ],
+      "raw_brier": [
+        0.1274,
+        0.11763,
+        0.10428,
+        0.11305,
+        0.11876
+      ],
+      "m1": 85.15,
+      "s1": 1.0,
+      "ci1": [
+        83.9,
+        86.39
+      ],
+      "m2": 50.64,
+      "s2": 2.7,
+      "ci2": [
+        47.29,
+        54.0
+      ],
+      "brier_mean": 0.1162,
+      "brier_std": 0.0085,
+      "params": 180098,
+      "sec_per_fold": 1841.6,
+      "eff_bs": 16,
+      "repo_sha": "ae3cb7c",
+      "protocol": "ps=6,stride=6,npatch=8,hd=64,ep=20,bs=16,Adam1e-3",
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": 0.6468,
+        "pt_auroc": 0.177245,
+        "d_auroc": 0.73,
+        "delta_auprc": 3.4299,
+        "pt_auprc": 0.047664,
+        "d_auprc": 1.26
+      },
+      "vs_compact": {
+        "vs": "Hi-Patch-Compact",
+        "delta_auroc": -1.5825,
+        "pt_auroc": 0.000885,
+        "d_auroc": -3.98,
+        "delta_auprc": -2.3924,
+        "pt_auprc": 0.059085,
+        "d_auprc": -1.17
+      }
+    }
+  },
+  "errors": {
+    "SeFT-Official": "Traceback (most recent call last):\n  File \"/tmp/run_seft_tf_worker.py\", line 307, in <module>\n    main()\n    ~~~~^^\n  File \"/tmp/run_seft_tf_worker.py\", line 138, in main\n    from seft.models.deep_set_attention import DeepSetAttentionModel\n  File \"/tmp/official_repos/SeFT/seft/models/__init__.py\", line 6, in <module>\n    from .phased_lstm import PhasedLSTMModel\n  File \"/tmp/official_repos/SeFT/seft/models/phased_lstm.py\", line 15, in <module>\n    from tensorflow.nn.rnn_cell import LSTMStateTuple\nModuleNotFoundError: No module named 'tensorflow.nn.rnn_cell'\n"
+  },
+  "elapsed_min": 158.19
+}

@@ -1,0 +1,328 @@
+{
+  "gpu": "Tesla T4",
+  "torch_version": "2.11.0+cu130",
+  "packages": {
+    "einops": "0.8.2",
+    "torch_geometric": "2.8.1"
+  },
+  "repo_shas": {
+    "Raindrop": "892eb57",
+    "t-PatchGNN": "939e0f5",
+    "Warpformer": "377d64d"
+  },
+  "references": {
+    "Ours-9D": {
+      "raw1": [
+        85.2508,
+        86.318,
+        85.6586,
+        86.1245,
+        85.6082
+      ],
+      "raw2": [
+        51.8854,
+        56.0818,
+        50.5195,
+        56.2935,
+        55.5818
+      ],
+      "sec_per_fold": 39.3,
+      "params": 106369
+    },
+    "compact_baselines": {
+      "t-PatchGNN": {
+        "raw1": [
+          85.6462,
+          86.6201,
+          85.7185,
+          85.4959,
+          85.6182
+        ],
+        "raw2": [
+          48.9573,
+          54.7189,
+          51.8121,
+          52.473,
+          53.7513
+        ],
+        "sec_per_fold": 153.2,
+        "params": 100418
+      },
+      "Warpformer": {
+        "raw1": [
+          83.5044,
+          84.9192,
+          83.9038,
+          83.9625,
+          82.2959
+        ],
+        "raw2": [
+          45.4056,
+          50.6583,
+          46.9937,
+          50.2835,
+          45.6851
+        ],
+        "sec_per_fold": 187.0,
+        "params": 102471
+      },
+      "Raindrop": {
+        "raw1": [
+          83.1589,
+          85.531,
+          84.3473,
+          84.8041,
+          83.7335
+        ],
+        "raw2": [
+          46.7625,
+          51.2463,
+          47.2692,
+          51.9116,
+          49.478
+        ],
+        "sec_per_fold": 1147.6,
+        "params": 96145
+      }
+    }
+  },
+  "check0_parity_fold1": {
+    "params": 106369,
+    "auroc": 85.2508,
+    "ref_auroc": 85.2508,
+    "diff_auroc": 0.0,
+    "auprc": 51.8854,
+    "ref_auprc": 51.8854,
+    "diff_auprc": 0.0,
+    "sec": 38.5
+  },
+  "folds_in_progress": {
+    "Warpformer-Official": [
+      {
+        "fold": 1,
+        "seed": 43,
+        "val_auroc": 86.2215,
+        "auroc": 85.6402,
+        "auprc": 52.2099,
+        "brier": 0.13788,
+        "sec": 1557.5,
+        "eff_bs": 32
+      },
+      {
+        "fold": 2,
+        "seed": 44,
+        "val_auroc": 86.7499,
+        "auroc": 85.7581,
+        "auprc": 54.0448,
+        "brier": 0.1446,
+        "sec": 1555.9,
+        "eff_bs": 32
+      },
+      {
+        "fold": 3,
+        "seed": 45,
+        "val_auroc": 83.8658,
+        "auroc": 84.7686,
+        "auprc": 49.9201,
+        "brier": 0.11835,
+        "sec": 1546.9,
+        "eff_bs": 32
+      },
+      {
+        "fold": 4,
+        "seed": 46,
+        "val_auroc": 83.1695,
+        "auroc": 85.0767,
+        "auprc": 51.9891,
+        "brier": 0.1365,
+        "sec": 1556.8,
+        "eff_bs": 32
+      },
+      {
+        "fold": 5,
+        "seed": 47,
+        "val_auroc": 87.7176,
+        "auroc": 84.5051,
+        "auprc": 47.5447,
+        "brier": 0.1156,
+        "sec": 1559.1,
+        "eff_bs": 32
+      }
+    ],
+    "Raindrop_v2-Official": [
+      {
+        "fold": 1,
+        "seed": 43,
+        "val_auroc": 81.6899,
+        "auroc": 82.5089,
+        "auprc": 44.0872,
+        "brier": 0.23792,
+        "sec": 880.2
+      },
+      {
+        "fold": 2,
+        "seed": 44,
+        "val_auroc": 82.2764,
+        "auroc": 83.3453,
+        "auprc": 48.1533,
+        "brier": 0.14219,
+        "sec": 879.6
+      },
+      {
+        "fold": 3,
+        "seed": 45,
+        "val_auroc": 82.5068,
+        "auroc": 82.2171,
+        "auprc": 44.375,
+        "brier": 0.1389,
+        "sec": 882.1
+      },
+      {
+        "fold": 4,
+        "seed": 46,
+        "val_auroc": 81.8878,
+        "auroc": 81.6336,
+        "auprc": 47.6507,
+        "brier": 0.1744,
+        "sec": 881.3
+      },
+      {
+        "fold": 5,
+        "seed": 47,
+        "val_auroc": 83.6508,
+        "auroc": 81.409,
+        "auprc": 43.6922,
+        "brier": 0.16554,
+        "sec": 879.3
+      }
+    ]
+  },
+  "models": {
+    "Warpformer-Official": {
+      "n_folds": 5,
+      "raw1": [
+        85.6402,
+        85.7581,
+        84.7686,
+        85.0767,
+        84.5051
+      ],
+      "raw2": [
+        52.2099,
+        54.0448,
+        49.9201,
+        51.9891,
+        47.5447
+      ],
+      "raw_brier": [
+        0.13788,
+        0.1446,
+        0.11835,
+        0.1365,
+        0.1156
+      ],
+      "m1": 85.15,
+      "s1": 0.54,
+      "ci1": [
+        84.48,
+        85.82
+      ],
+      "m2": 51.14,
+      "s2": 2.49,
+      "ci2": [
+        48.06,
+        54.23
+      ],
+      "brier_mean": 0.1306,
+      "brier_std": 0.0128,
+      "params": 177094,
+      "sec_per_fold": 1555.2,
+      "encoder_params": 176964,
+      "eff_bs": 32,
+      "repo_sha": "377d64d",
+      "protocol": "warp_num=[0,14,72],bs=32,ep=20,Adam1e-3",
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": 0.6423,
+        "pt_auroc": 0.07955,
+        "d_auroc": 1.05,
+        "delta_auprc": 2.9307,
+        "pt_auprc": 0.12179,
+        "d_auprc": 0.88
+      },
+      "vs_compact": {
+        "vs": "Warpformer-Compact",
+        "delta_auroc": -1.4326,
+        "pt_auroc": 0.009446,
+        "d_auroc": -2.09,
+        "delta_auprc": -3.3365,
+        "pt_auprc": 0.022458,
+        "d_auprc": -1.62
+      }
+    },
+    "Raindrop_v2-Official": {
+      "n_folds": 5,
+      "raw1": [
+        82.5089,
+        83.3453,
+        82.2171,
+        81.6336,
+        81.409
+      ],
+      "raw2": [
+        44.0872,
+        48.1533,
+        44.375,
+        47.6507,
+        43.6922
+      ],
+      "raw_brier": [
+        0.23792,
+        0.14219,
+        0.1389,
+        0.1744,
+        0.16554
+      ],
+      "m1": 82.22,
+      "s1": 0.77,
+      "ci1": [
+        81.27,
+        83.17
+      ],
+      "m2": 45.59,
+      "s2": 2.13,
+      "ci2": [
+        42.95,
+        48.24
+      ],
+      "brier_mean": 0.1718,
+      "brier_std": 0.0399,
+      "params": 19789024,
+      "sec_per_fold": 880.5,
+      "repo_sha": "892eb57",
+      "protocol": "d_ob=4,bs=128,ep=20,Adam1e-4,ReduceLROnPlateau",
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": 3.5692,
+        "pt_auroc": 0.000462,
+        "d_auroc": 4.7,
+        "delta_auprc": 8.4807,
+        "pt_auprc": 0.000855,
+        "d_auprc": 4.01
+      },
+      "vs_compact": {
+        "vs": "Raindrop-Compact",
+        "delta_auroc": 2.0922,
+        "pt_auroc": 0.006767,
+        "d_auroc": 2.3,
+        "delta_auprc": 3.7418,
+        "pt_auprc": 0.002968,
+        "d_auprc": 2.89
+      }
+    }
+  },
+  "errors": {
+    "t-PatchGNN-Official": "Traceback (most recent call last):\n  File \"/kaggle/src/script.py\", line 1003, in main\n    m_smk = build_official_tpatchgnn_cls(ds, dev)\n  File \"/kaggle/src/script.py\", line 464, in build_official_tpatchgnn_cls\n    from model.tPatchGNN import tPatchGNN\n  File \"/tmp/official_repos/t-PatchGNN/tPatchGNN/model/tPatchGNN.py\", line 7, in <module>\n    from model.SelfAttention_Family import FullAttention, AttentionLayer\n  File \"/tmp/official_repos/t-PatchGNN/tPatchGNN/model/SelfAttention_Family.py\", line 6, in <module>\n    from reformer_pytorch import LSHSelfAttention\nModuleNotFoundError: No module named 'reformer_pytorch'\n"
+  },
+  "elapsed_min": 207.88
+}

@@ -1,0 +1,172 @@
+{
+  "gpu": "Tesla T4",
+  "torch_version": "2.11.0+cu130",
+  "reformer_pytorch": "pip:unknown",
+  "repo_shas": {
+    "Raindrop": "892eb57",
+    "t-PatchGNN": "939e0f5"
+  },
+  "references": {
+    "Ours-9D": {
+      "raw1": [
+        85.2508,
+        86.318,
+        85.6586,
+        86.1245,
+        85.6082
+      ],
+      "raw2": [
+        51.8854,
+        56.0818,
+        50.5195,
+        56.2935,
+        55.5818
+      ],
+      "sec_per_fold": 39.3,
+      "params": 106369
+    },
+    "t-PatchGNN-Compact": {
+      "raw1": [
+        85.6462,
+        86.6201,
+        85.7185,
+        85.4959,
+        85.6182
+      ],
+      "raw2": [
+        48.9573,
+        54.7189,
+        51.8121,
+        52.473,
+        53.7513
+      ],
+      "sec_per_fold": 153.2,
+      "params": 100418
+    }
+  },
+  "check0_parity_fold1": {
+    "params": 106369,
+    "auroc": 85.2508,
+    "ref_auroc": 85.2508,
+    "diff_auroc": 0.0,
+    "auprc": 51.8854,
+    "ref_auprc": 51.8854,
+    "diff_auprc": 0.0,
+    "sec": 39.0
+  },
+  "folds_in_progress": {
+    "t-PatchGNN-Official": [
+      {
+        "fold": 1,
+        "seed": 43,
+        "val_auroc": 86.172,
+        "auroc": 85.4037,
+        "auprc": 51.9778,
+        "brier": 0.1607,
+        "sec": 762.3
+      },
+      {
+        "fold": 2,
+        "seed": 44,
+        "val_auroc": 68.9043,
+        "auroc": 67.4759,
+        "auprc": 25.799,
+        "brier": 0.23151,
+        "sec": 758.7
+      },
+      {
+        "fold": 3,
+        "seed": 45,
+        "val_auroc": 83.062,
+        "auroc": 82.618,
+        "auprc": 46.9587,
+        "brier": 0.17512,
+        "sec": 746.0
+      },
+      {
+        "fold": 4,
+        "seed": 46,
+        "val_auroc": 83.1678,
+        "auroc": 85.2174,
+        "auprc": 51.2812,
+        "brier": 0.16437,
+        "sec": 762.2
+      },
+      {
+        "fold": 5,
+        "seed": 47,
+        "val_auroc": 71.6573,
+        "auroc": 68.8685,
+        "auprc": 25.7944,
+        "brier": 0.24641,
+        "sec": 756.6
+      }
+    ]
+  },
+  "models": {
+    "t-PatchGNN-Official": {
+      "n_folds": 5,
+      "raw1": [
+        85.4037,
+        67.4759,
+        82.618,
+        85.2174,
+        68.8685
+      ],
+      "raw2": [
+        51.9778,
+        25.799,
+        46.9587,
+        51.2812,
+        25.7944
+      ],
+      "raw_brier": [
+        0.1607,
+        0.23151,
+        0.17512,
+        0.16437,
+        0.24641
+      ],
+      "m1": 77.92,
+      "s1": 8.98,
+      "ci1": [
+        66.77,
+        89.06
+      ],
+      "m2": 40.36,
+      "s2": 13.43,
+      "ci2": [
+        23.68,
+        57.04
+      ],
+      "brier_mean": 0.1956,
+      "brier_std": 0.0403,
+      "params": 385155,
+      "sec_per_fold": 757.2,
+      "backbone_params": 374466,
+      "use_static": true,
+      "repo_sha": "939e0f5",
+      "protocol": "npatch=6(8h),bs=32,ep=20,Adam1e-3",
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": 7.8753,
+        "pt_auroc": 0.126747,
+        "d_auroc": 0.86,
+        "delta_auprc": 13.7102,
+        "pt_auprc": 0.110795,
+        "d_auprc": 0.91
+      },
+      "vs_compact": {
+        "vs": "t-PatchGNN-Compact",
+        "delta_auroc": 7.9031,
+        "pt_auroc": 0.12961,
+        "d_auroc": 0.85,
+        "delta_auprc": 11.9803,
+        "pt_auprc": 0.154524,
+        "d_auprc": 0.78
+      }
+    }
+  },
+  "errors": {},
+  "elapsed_min": 66.94
+}
