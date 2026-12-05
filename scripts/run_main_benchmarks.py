@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Main controlled benchmark and ablation runner for MomentIntervalFormer.
+"""Main MomentIntervalFormer benchmark and internal ablation runner.
 
-Evaluates capacity-matched full-sequence implementations across P12 (official 5 splits),
-P19 (patient-disjoint 5-fold CV), PAM-NoOverlap (window-disjoint 5-fold CV), and
-8-fold LOSO PAM, followed by P12 14-D semantic subsets, architectural ablations,
-without-replacement sensor dropout, and channel-occlusion attribution.
+Evaluates MomentIntervalFormer variants (V0, Ours-9D, Ours-14D-NoGate, Ours-14D)
+across P12 (official 5 splits), P19 (patient-disjoint 5-fold CV), PAM-NoOverlap
+(window-disjoint 5-fold CV), and 8-fold LOSO PAM, followed by P12 14-D semantic
+subsets, architectural ablations, without-replacement sensor dropout, and
+channel-occlusion attribution. (Official external repository runners live in
+scripts/official_baselines/.)
 """
 
 import argparse
@@ -22,10 +24,6 @@ if REPO_ROOT not in sys.path:
 
 from moment_interval_former import (
     MomentIntervalFormer,
-    RaindropFullModel,
-    SeFTFullModel,
-    WarpformerFullModel,
-    tPatchGNNFullModel,
     count_params,
     eval_preds,
     paired_bootstrap_pvalue,
@@ -45,10 +43,6 @@ def main():
 
     for nm, mdl in [
         ("V0 (Branch A)", MomentIntervalFormer(36, 9, 1, use_moments=False)),
-        ("SeFT-Full", SeFTFullModel(36, 9, 1)),
-        ("Raindrop-Full", RaindropFullModel(36, 9, 1)),
-        ("Warpformer-Full", WarpformerFullModel(36, 9, 1)),
-        ("tPatchGNN-Full", tPatchGNNFullModel(36, 9, 1)),
         ("Ours-9D", MomentIntervalFormer(36, 9, 1, mom_dim=9)),
         ("Ours-14D (NoGate)", MomentIntervalFormer(36, 9, 1, mom_dim=14, use_gate=False)),
         ("Ours-14D (Full)", MomentIntervalFormer(36, 9, 1, mom_dim=14, use_gate=True)),
@@ -63,10 +57,6 @@ def main():
     ]:
         nc = 8 if "PAM" in ds_name else 1
         models_spec = [
-            ("SeFT-Full", lambda di, ds, c=nc: SeFTFullModel(di, ds, c)),
-            ("Raindrop-Full", lambda di, ds, c=nc: RaindropFullModel(di, ds, c)),
-            ("Warpformer-Full", lambda di, ds, c=nc: WarpformerFullModel(di, ds, c)),
-            ("tPatchGNN-Full", lambda di, ds, c=nc: tPatchGNNFullModel(di, ds, c)),
             ("V0", lambda di, ds, c=nc: MomentIntervalFormer(di, ds, c, use_moments=False)),
             ("Ours-9D", lambda di, ds, c=nc: MomentIntervalFormer(di, ds, c, mom_dim=9, use_gate=True)),
             ("Ours-14D-NoGate", lambda di, ds, c=nc: MomentIntervalFormer(di, ds, c, mom_dim=14, use_gate=False)),
@@ -81,8 +71,7 @@ def main():
                 tr, va, te, di, ds = load_split(ds_name, sp_arg, data_root=args.data_root)
                 seed_everything(42 + sp + 1)
                 mdl = fn(di, ds).to(dev)
-                eff_bs = 32 if (mname == "Raindrop-Full" and ds_name in ("P12", "PAM-NoOverlap", "PAM-LOSO")) else bs
-                bv, t1, t2, sec, p_te, y_te = train_one_fold(mdl, tr, va, te, dev, nc, epochs=epochs, bs=eff_bs)
+                bv, t1, t2, sec, p_te, y_te = train_one_fold(mdl, tr, va, te, dev, nc, epochs=epochs, bs=bs)
                 v_l.append(bv)
                 m1_l.append(t1)
                 m2_l.append(t2)

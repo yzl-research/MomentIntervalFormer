@@ -34,7 +34,14 @@ MAIN_LOG = RESULTS_DIR / "main_benchmarks_log.txt"
 DISJOINT_JSON = RESULTS_DIR / "p12_disjoint_and_pam_checks.json"
 SUPP_JSON = RESULTS_DIR / "supplementary_controls.json"
 MLP_BASELINES_JSON = RESULTS_DIR / "p12_disjoint_baselines_and_mlp.json"
-RAINDROP_JSON = RESULTS_DIR / "p12_disjoint_raindrop.json"
+OFF_DIR = RESULTS_DIR / "official_baselines"
+OFF_P12_COMP_JSON = OFF_DIR / "official_p12_complete_results.json"
+OFF_P12_SEFT_JSON = OFF_DIR / "official_seft_results.json"
+OFF_P12_HIP_JSON = OFF_DIR / "official_hipatch_seft_results.json"
+OFF_P19_P1_JSON = OFF_DIR / "official_p19_part1_results.json"
+OFF_P19_P2_JSON = OFF_DIR / "official_p19_hipatch_results.json"
+OFF_PAM_P1_JSON = OFF_DIR / "official_pam_part1_results.json"
+OFF_PAM_P2_JSON = OFF_DIR / "official_pam_hipatch_results.json"
 
 
 @contextmanager
@@ -555,107 +562,118 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
         return [rep]
 
 
-def build_fig2_benchmarks(
-    main_res: dict[str, Any],
-    disjoint_res: dict[str, Any],
-    mlp_base_res: dict[str, Any],
-    raindrop_res: dict[str, Any],
-) -> list[dict[str, Any]]:
-    with style_context("default", palette_name="okabe_ito_on_white"):
-        fig, axes = plt.subplots(2, 2, figsize=(FIG_WIDTH_IN, 4.85), layout="constrained")
+def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
+    """Assemble the complete 4-dataset x 5-official-repository benchmark dictionary."""
+    p12_c = json.loads(OFF_P12_COMP_JSON.read_text(encoding="utf-8"))
+    p12_s = json.loads(OFF_P12_SEFT_JSON.read_text(encoding="utf-8"))
+    p12_h = json.loads(OFF_P12_HIP_JSON.read_text(encoding="utf-8"))
+    p19_1 = json.loads(OFF_P19_P1_JSON.read_text(encoding="utf-8"))
+    p19_2 = json.loads(OFF_P19_P2_JSON.read_text(encoding="utf-8"))
+    pam_1 = json.loads(OFF_PAM_P1_JSON.read_text(encoding="utf-8"))
+    pam_2 = json.loads(OFF_PAM_P2_JSON.read_text(encoding="utf-8"))
 
-        p12_dis = {
+    ctrl_secs: dict[tuple[str, str], float] = {}
+    for line in MAIN_LOG.read_text(encoding="utf-8", errors="ignore").splitlines():
+        m = re.search(r"--> \[(V0|Ours-9D|Ours-14D|Ours-14D-NoGate) \| (P12|P19|PAM-NoOverlap|PAM-LOSO)\].*?\(([0-9.]+)s\)", line)
+        if m:
+            ctrl_secs[(m.group(1), m.group(2))] = float(m.group(3))
+
+    def _ctrl_entry(ds_key: str, mk: str) -> dict[str, Any]:
+        e = dict(main_res["main"][(mk, ds_key)])
+        e["sec_per_fold"] = ctrl_secs[(mk, ds_key)]
+        return e
+
+    return {
+        "P12-Disjoint": {
             "V0": disjoint_res["p12_disjoint"]["V0"],
-            "SeFT-Full": disjoint_res["p12_disjoint"]["SeFT-Full"],
-            "Raindrop-Full": raindrop_res["disjoint_p12_raindrop"],
-            "Warpformer-Full": mlp_base_res["disjoint_p12_baselines"]["Warpformer-Full"],
-            "t-PatchGNN-Full": mlp_base_res["disjoint_p12_baselines"]["t-PatchGNN-Full"],
+            "SeFT": p12_s["models"]["SeFT-Official"],
+            "mTAND": p12_c["models"]["mTAND-Official+Static"],
+            "Raindrop_v2": p12_c["models"]["Raindrop_v2-Aligned"],
+            "Warpformer": p12_c["models"]["Warpformer-Official+Static"],
+            "Hi-Patch": p12_h["models"]["Hi-Patch-Official"],
             "Ours-9D": disjoint_res["p12_disjoint"]["Ours-9D"],
             "Ours-14D": disjoint_res["p12_disjoint"]["Ours-14D"],
-        }
-        # Panel (a): Full 5-baseline Patient-Disjoint P12
-        models_a = ["V0", "SeFT-Full", "Raindrop-Full", "Warpformer-Full", "t-PatchGNN-Full", "Ours-9D", "Ours-14D"]
-        labels_a = ["V0", "SeFT", "Raindrop", "Warpformer", "t-PatchGNN", "Ours-9D", "Ours-14D"]
-        m_a = [p12_dis[k]["m2"] for k in models_a]
-        s_a = [p12_dis[k]["s2"] for k in models_a]
+        },
+        "P19-Disjoint": {
+            "V0": _ctrl_entry("P19", "V0"),
+            "SeFT": p19_1["models"]["SeFT-Official"],
+            "mTAND": p19_1["models"]["mTAND-Official+Static"],
+            "Raindrop_v2": p19_1["models"]["Raindrop_v2-Aligned"],
+            "Warpformer": p19_1["models"]["Warpformer-Official+Static"],
+            "Hi-Patch": p19_2["models"]["Hi-Patch-Official"],
+            "Ours-9D": _ctrl_entry("P19", "Ours-9D"),
+            "Ours-14D": _ctrl_entry("P19", "Ours-14D"),
+        },
+        "PAM-NoOverlap": {
+            "V0": _ctrl_entry("PAM-NoOverlap", "V0"),
+            "SeFT": pam_1["datasets"]["PAM-NoOverlap"]["SeFT-Official"],
+            "mTAND": pam_1["datasets"]["PAM-NoOverlap"]["mTAND-Official"],
+            "Raindrop_v2": pam_1["datasets"]["PAM-NoOverlap"]["Raindrop_v2-Aligned"],
+            "Warpformer": pam_1["datasets"]["PAM-NoOverlap"]["Warpformer-Official"],
+            "Hi-Patch": pam_2["datasets"]["PAM-NoOverlap"]["Hi-Patch-Official"],
+            "Ours-9D": _ctrl_entry("PAM-NoOverlap", "Ours-9D"),
+            "Ours-14D": _ctrl_entry("PAM-NoOverlap", "Ours-14D"),
+        },
+        "PAM-LOSO": {
+            "V0": _ctrl_entry("PAM-LOSO", "V0"),
+            "SeFT": pam_1["datasets"]["PAM-LOSO"]["SeFT-Official"],
+            "mTAND": pam_1["datasets"]["PAM-LOSO"]["mTAND-Official"],
+            "Raindrop_v2": pam_1["datasets"]["PAM-LOSO"]["Raindrop_v2-Aligned"],
+            "Warpformer": pam_1["datasets"]["PAM-LOSO"]["Warpformer-Official"],
+            "Hi-Patch": pam_2["datasets"]["PAM-LOSO"]["Hi-Patch-Official"],
+            "Ours-9D": _ctrl_entry("PAM-LOSO", "Ours-9D"),
+            "Ours-14D-NoGate": _ctrl_entry("PAM-LOSO", "Ours-14D-NoGate"),
+            "Ours-14D": _ctrl_entry("PAM-LOSO", "Ours-14D"),
+        },
+    }
 
-        # Panels (b), (c), (d): Table 1 models in Table 1 order
-        models_bcd = [
-            "V0",
-            "SeFT-Full",
-            "Raindrop-Full",
-            "Warpformer-Full",
-            "tPatchGNN-Full",
-            "Ours-9D",
-            "Ours-14D",
-            "Ours-14D-NoGate",
-        ]
-        labels_bcd = [
-            "V0",
-            "SeFT",
-            "Raindrop",
-            "Warpformer",
-            "t-PatchGNN",
-            "Ours-9D",
-            "Ours-14D",
-            "Ours-14D-NoGate",
-        ]
+
+def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    with style_context("default", palette_name="okabe_ito_on_white"):
+        fig, axes = plt.subplots(2, 2, figsize=(FIG_WIDTH_IN, 5.05), layout="constrained")
+
+        models = ["V0", "SeFT", "mTAND", "Raindrop_v2", "Warpformer", "Hi-Patch", "Ours-9D", "Ours-14D"]
+        labels_p12_p19 = ["V0 (Branch A)", "SeFT (Official)", "mTAND+Static", "Raindrop_v2", "Warpformer+Static", "Hi-Patch (Official)", "Ours-9D", "Ours-14D"]
+        labels_pam = ["V0 (Branch A)", "SeFT (Official)", "mTAND (Official)", "Raindrop_v2", "Warpformer (Official)", "Hi-Patch (Official)", "Ours-9D", "Ours-14D"]
+        labels_time = ["V0 (Branch A)", "SeFT", "mTAND", "Raindrop_v2", "Warpformer", "Hi-Patch", "Ours-9D", "Ours-14D"]
 
         specs = [
             (
                 axes[0, 0],
-                "(a) Record-Disjoint P12 (5-Fold, 0% Overlap)",
+                "(a) Patient-Disjoint P12 (5-Fold, 0% Overlap)",
                 "AUPRC (%)",
-                models_a,
-                labels_a,
-                m_a,
-                s_a,
-                (42.0, 62.0),
-                ["Ours-9D"],
-                "Ours-9D ($m=5$):\n$p_{\\mathrm{Holm}} \\leq 0.012$ vs. 4/5\n(+1.73% vs. t-PatchGNN)",
+                labels_p12_p19,
+                [official["P12-Disjoint"][k]["m2"] for k in models],
+                [official["P12-Disjoint"][k]["s2"] for k in models],
+                (40.5, 62.5),
+                "Ours-9D ($m=6$ Holm): $p_{\\mathrm{Holm}} \\leq 0.028$\nvs. V0, SeFT, Raindrop_v2 (+3.43% vs. Hi-Patch)",
             ),
             (
                 axes[0, 1],
-                "(b) Exploratory P12 Official (5-Split)",
+                "(b) Patient-Disjoint P19 (5-Fold, 0% Overlap)",
                 "AUPRC (%)",
-                models_bcd,
-                labels_bcd,
-                [main_res["main"][(m, "P12")]["m2"] for m in models_bcd],
-                [main_res["main"][(m, "P12")]["s2"] for m in models_bcd],
-                (40.0, 62.0),
-                ["Ours-9D"],
-                "Ours-9D:\n$p_{\\mathrm{Holm}} \\leq 0.043$\nvs. all 5 baselines",
+                labels_p12_p19,
+                [official["P19-Disjoint"][k]["m2"] for k in models],
+                [official["P19-Disjoint"][k]["s2"] for k in models],
+                (23.0, 68.5),
+                "Ours-14D: $p_{\\mathrm{Holm}} \\leq 0.031$\nvs. all 5 official repos (+3.46% to +33.46%)",
             ),
             (
                 axes[1, 0],
-                "(c) Exploratory P19 Disjoint (5-Fold)",
-                "AUPRC (%)",
-                models_bcd,
-                labels_bcd,
-                [main_res["main"][(m, "P19")]["m2"] for m in models_bcd],
-                [main_res["main"][(m, "P19")]["s2"] for m in models_bcd],
-                (45.0, 66.5),
-                ["Ours-9D", "Ours-14D"],
-                "Ours-14D: ns vs. Raindrop\n($p_t = 0.612$)",
-            ),
-            (
-                axes[1, 1],
-                "(d) Exploratory PAM-NoOverlap (5-Fold)",
+                "(c) Overlap-Free PAM (5-Fold, Windowed)",
                 "Accuracy (%)",
-                models_bcd,
-                labels_bcd,
-                [main_res["main"][(m, "PAM-NoOverlap")]["m1"] for m in models_bcd],
-                [main_res["main"][(m, "PAM-NoOverlap")]["s1"] for m in models_bcd],
-                (87.0, 96.4),
-                ["Ours-9D", "Ours-14D"],
-                "Ours-9D: $p_{\\mathrm{Holm}}=0.012$ vs. SeFT\n(Mask seed=42; ns vs. t-PatchGNN)",
+                labels_pam,
+                [official["PAM-NoOverlap"][k]["m1"] for k in models],
+                [official["PAM-NoOverlap"][k]["s1"] for k in models],
+                (87.5, 96.8),
+                "Ours-9D: $p_{\\mathrm{Holm}}=0.037$ vs. mTAND;\nns vs. SeFT, Warpformer, Hi-Patch (80–136x slower)",
             ),
         ]
 
-        for ax, title, xlabel, mkeys, ylabels, means, stds, xlim, hl_keys, note in specs:
-            y = np.arange(len(mkeys))[::-1]
-            best_key = mkeys[int(np.argmax(means))]
-            for yi, mk, mu, sd in zip(y, mkeys, means, stds):
+        y = np.arange(len(models))[::-1]
+        for ax, title, xlabel, ylabels, means, stds, xlim, note in specs:
+            best_key = models[int(np.argmax(means))]
+            for yi, mk, mu, sd in zip(y, models, means, stds):
                 is_9d = mk == "Ours-9D"
                 is_14d = mk.startswith("Ours-14D")
                 is_best = mk == best_key
@@ -663,69 +681,92 @@ def build_fig2_benchmarks(
                 marker = "D" if is_9d else ("s" if is_14d else "o")
                 ms = 5.2 if (is_9d or is_14d) else 4.2
                 ax.errorbar(
-                    mu,
-                    yi,
-                    xerr=sd,
-                    fmt=marker,
-                    color=col,
-                    ecolor=col,
-                    elinewidth=1.2,
-                    capsize=2.8,
-                    markersize=ms,
-                    markeredgecolor="white",
-                    markeredgewidth=0.5,
-                    zorder=3,
+                    mu, yi, xerr=sd, fmt=marker, color=col, ecolor=col, elinewidth=1.2,
+                    capsize=2.8, markersize=ms, markeredgecolor="white", markeredgewidth=0.5, zorder=3,
                 )
                 ax.text(
-                    mu + sd + (xlim[1] - xlim[0]) * 0.018,
-                    yi,
-                    f"{mu:.2f}",
-                    va="center",
-                    ha="left",
-                    fontsize=6.8,
-                    fontweight="bold" if is_best else "normal",
-                    color="#111827",
+                    mu + sd + (xlim[1] - xlim[0]) * 0.016, yi, f"{mu:.2f}",
+                    va="center", ha="left", fontsize=6.7, fontweight="bold" if is_best else "normal", color="#111827",
                 )
             ax.set_yticks(y)
-            ax.set_yticklabels(ylabels, fontsize=7.1)
+            ax.set_yticklabels(ylabels, fontsize=6.9)
             ax.set_xlim(xlim)
-            ax.set_ylim(-2.45 if len(mkeys) == 7 else -2.25, len(mkeys) - 0.40)
+            ax.set_ylim(-2.45, len(models) - 0.35)
             ax.set_xlabel(xlabel, fontsize=7.5)
-            ax.set_title(title, fontsize=7.6, fontweight="bold", loc="left")
+            ax.set_title(title, fontsize=7.5, fontweight="bold", loc="left")
             ax.grid(axis="x", linestyle="--", alpha=0.35)
             ax.text(
-                0.98,
-                0.03,
-                note,
-                transform=ax.transAxes,
-                ha="right",
-                va="bottom",
-                fontsize=5.8,
-                color="#1F2937",
-                bbox=dict(boxstyle="round,pad=0.20", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
+                0.98, 0.03, note, transform=ax.transAxes, ha="right", va="bottom", fontsize=5.6,
+                color="#1F2937", bbox=dict(boxstyle="round,pad=0.20", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
             )
 
-        # Shared legend
+        ax_t = axes[1, 1]
+        cohort_specs = [
+            ("P12-Disjoint", "P12 (5F)", "o", 0.20, OKABE_ITO["sky_blue"]),
+            ("P19-Disjoint", "P19 (5F)", "^", 0.00, OKABE_ITO["orange"]),
+            ("PAM-LOSO", "PAM-LOSO (8F)", "s", -0.20, OKABE_ITO["reddish_purple"]),
+        ]
+        for yi, mk in zip(y, models):
+            row_times = []
+            for ds_key, _, m_sym, yoff, col in cohort_specs:
+                t_s = float(official[ds_key][mk]["sec_per_fold"])
+                row_times.append(t_s)
+                ax_t.scatter(
+                    t_s, yi + yoff, marker=m_sym, s=26 if mk.startswith("Ours") else 22,
+                    color=col, edgecolors="#111827", linewidths=0.45, zorder=3,
+                )
+            ax_t.plot([min(row_times), max(row_times)], [yi, yi], color="#CBD5E1", lw=1.0, zorder=1)
+            t_max = max(row_times)
+            t_min = min(row_times)
+            t_txt = f"{t_min:.0f}–{t_max:.0f}s" if t_max < 1000 else f"{t_min:.0f}s–{t_max/1000:.1f}ks"
+            ax_t.text(
+                t_max * 1.25, yi, t_txt, va="center", ha="left", fontsize=6.3,
+                fontweight="bold" if mk == "Ours-9D" else "normal", color="#111827",
+            )
+
+        ax_t.set_xscale("log")
+        ax_t.set_xlim(22.0, 32000.0)
+        ax_t.set_yticks(y)
+        ax_t.set_yticklabels(labels_time, fontsize=6.9)
+        ax_t.set_ylim(-2.45, len(models) - 0.35)
+        ax_t.set_xlabel("GPU Training Time per Fold (s, log scale)", fontsize=7.5)
+        ax_t.set_title("(d) Computational Cost (T4 GPU s/fold)", fontsize=7.5, fontweight="bold", loc="left")
+        ax_t.grid(axis="x", which="major", linestyle="--", alpha=0.35)
+        t_handles = [
+            plt.Line2D([0], [0], marker=m_sym, color="none", mfc=col, mec="#111827", mew=0.45, markersize=4.8, label=lbl)
+            for _, lbl, m_sym, _, col in cohort_specs
+        ]
+        ax_t.legend(
+            handles=t_handles, loc="upper right", ncol=1, fontsize=5.5,
+            frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", borderpad=0.25, handletextpad=0.25,
+        )
+        ax_t.text(
+            0.02, 0.03,
+            "Speedups vs. Ours:\nP12: 2.6x–46.9x | P19: 3.6x–53.3x\nPAM-LOSO: 2.3x–141.9x",
+            transform=ax_t.transAxes, ha="left", va="bottom", fontsize=5.4, color="#1F2937",
+            bbox=dict(boxstyle="round,pad=0.18", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
+        )
+
         handles = [
             plt.Line2D([0], [0], marker="D", color=OKABE_ITO["vermillion"], linestyle="none", markersize=5.2, label="Ours-9D (Default)"),
-            plt.Line2D([0], [0], marker="s", color=OKABE_ITO["bluish_green"], linestyle="none", markersize=5.0, label="Ours-14D variants"),
-            plt.Line2D([0], [0], marker="o", color=OKABE_ITO["blue"], linestyle="none", markersize=4.5, label="Baselines (bars: mean $\\pm$ SD, n=5)"),
+            plt.Line2D([0], [0], marker="s", color=OKABE_ITO["bluish_green"], linestyle="none", markersize=5.0, label="Ours-14D"),
+            plt.Line2D([0], [0], marker="o", color=OKABE_ITO["blue"], linestyle="none", markersize=4.5, label="Baselines & Official Repos (mean $\\pm$ SD, n=5)"),
         ]
-        fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False, fontsize=7.1)
+        fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False, fontsize=7.0)
 
         rep = export_figure(
             fig,
             OUT_DIR / "fig2_benchmark_comparison",
-            formats=["pdf", "eps", "png"],
+            formats=["pdf", "png"],
             dpi=600,
             bbox_inches=None,
             font_mode="truetype",
             overwrite=True,
             mkdir=True,
             provenance={
-                "raw_data": "p12_disjoint_and_pam_checks.json; p12_disjoint_baselines_and_mlp.json; p12_disjoint_raindrop.json; main_benchmarks_log.txt",
-                "transformations": ["5-split/5-fold sample mean +/- ddof=1 SD"],
-                "uncertainty": "Error bars show sample SD (ddof=1, n=5); full 5-baseline disjoint vs official splits separated",
+                "raw_data": "p12_disjoint_and_pam_checks.json; main_benchmarks_log.txt; 7 official_*.json files (P12, P19, PAM-NoOverlap, PAM-LOSO)",
+                "transformations": ["5-fold sample mean +/- ddof=1 SD; log-scale GPU s/fold across P12/P19/PAM-LOSO"],
+                "uncertainty": "Error bars show sample SD (ddof=1, n=5)",
                 "missing_data": "none",
             },
             write_manifest=True,
@@ -959,21 +1000,22 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         return [rep]
 
 
-def build_fig5_loso_and_occlusion(main_res: dict[str, Any], supp_res: dict[str, Any]) -> list[dict[str, Any]]:
+def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]], supp_res: dict[str, Any]) -> list[dict[str, Any]]:
     loso_models = [
-        ("Raindrop-Full", "Raindrop"),
+        ("mTAND", "mTAND (Official)"),
+        ("Hi-Patch", "Hi-Patch (Official)"),
         ("V0", "V0 (Branch A)"),
-        ("tPatchGNN-Full", "t-PatchGNN"),
-        ("Warpformer-Full", "Warpformer"),
-        ("SeFT-Full", "SeFT"),
+        ("SeFT", "SeFT (Official)"),
+        ("Warpformer", "Warpformer (Official)"),
+        ("Raindrop_v2", "Raindrop_v2"),
         ("Ours-9D", "Ours-9D"),
         ("Ours-14D-NoGate", "Ours-14D-NoGate"),
         ("Ours-14D", "Ours-14D"),
     ]
     top_chans = supp_res["blocks"]["block5_occlusion_5fold"]["top12_channels"][:10]
     with style_context("default", palette_name="okabe_ito_on_white"):
-        fig = plt.figure(figsize=(FIG_WIDTH_IN, 3.48), layout="constrained")
-        gs = fig.add_gridspec(2, 2, width_ratios=[1.08, 1.0], height_ratios=[1.15, 3.6], wspace=0.06, hspace=0.14)
+        fig = plt.figure(figsize=(FIG_WIDTH_IN, 3.62), layout="constrained")
+        gs = fig.add_gridspec(2, 2, width_ratios=[1.10, 1.0], height_ratios=[1.15, 3.6], wspace=0.06, hspace=0.14)
 
         ax_loso = fig.add_subplot(gs[:, 0])
         ax_gcs = fig.add_subplot(gs[0, 1])
@@ -983,40 +1025,40 @@ def build_fig5_loso_and_occlusion(main_res: dict[str, Any], supp_res: dict[str, 
         y_l = np.arange(len(loso_models))[::-1]
         dot_offsets = np.linspace(-0.27, -0.15, 8)
         for yi, (mk, lbl) in zip(y_l, loso_models):
-            entry = main_res["main"][(mk, "PAM-LOSO")]
+            entry = official["PAM-LOSO"][mk]
             raw = np.sort(np.array(entry["raw1"], dtype=float))
             mu, sd = entry["m1"], entry["s1"]
             is_9d = mk == "Ours-9D"
             is_14d = mk.startswith("Ours-14D")
             col = OKABE_ITO["vermillion"] if is_9d else (OKABE_ITO["bluish_green"] if is_14d else OKABE_ITO["blue"])
             m_sym = "D" if is_9d else ("s" if is_14d else "o")
-            ax_loso.scatter(raw, np.full_like(raw, yi, dtype=float) + dot_offsets, s=13, alpha=0.65,
+            ax_loso.scatter(raw, np.full_like(raw, yi, dtype=float) + dot_offsets, s=12, alpha=0.65,
                             color=col, edgecolors="white", linewidths=0.35, zorder=2)
             ax_loso.errorbar(mu, yi, xerr=sd, fmt=m_sym, color="#111827",
                              mfc=col, mec="#111827", mew=0.8, ecolor="#111827", elinewidth=1.2,
-                             capsize=2.8, markersize=5.0, zorder=4)
-            ax_loso.text(115.5, yi, f"{mu:.2f}", va="center", ha="right", fontsize=6.3,
+                             capsize=2.8, markersize=4.8, zorder=4)
+            ax_loso.text(117.5, yi, f"{mu:.2f}", va="center", ha="right", fontsize=6.2,
                          fontweight="bold" if mk == "Ours-14D" else "normal", color="#111827")
 
-        ax_loso.text(115.5, len(loso_models) - 0.35, "Mean (%)", va="center", ha="right",
-                     fontsize=6.0, fontweight="bold", color="#475569")
+        ax_loso.text(117.5, len(loso_models) - 0.35, "Mean (%)", va="center", ha="right",
+                     fontsize=5.9, fontweight="bold", color="#475569")
         ax_loso.set_yticks(y_l)
-        ax_loso.set_yticklabels([x[1] for x in loso_models], fontsize=7.1)
-        ax_loso.set_xlim(30, 117)
+        ax_loso.set_yticklabels([x[1] for x in loso_models], fontsize=6.9)
+        ax_loso.set_xlim(28, 119)
         ax_loso.set_xticks([30, 40, 50, 60, 70, 80, 90, 100])
         ax_loso.spines["bottom"].set_bounds(30, 100)
-        ax_loso.set_ylim(-1.95, len(loso_models) - 0.10)
+        ax_loso.set_ylim(-2.15, len(loso_models) - 0.10)
         ax_loso.set_xlabel("LOSO Accuracy (%)", fontsize=7.5)
-        ax_loso.set_title("(a) 8-Fold LOSO PAM (Subjects + Mean$\\pm$SD)", fontsize=7.8, fontweight="bold", loc="left")
+        ax_loso.set_title("(a) 8-Fold LOSO PAM (Subjects + Mean$\\pm$SD)", fontsize=7.7, fontweight="bold", loc="left")
         ax_loso.grid(axis="x", linestyle="--", alpha=0.35)
         ax_loso.text(
             0.03,
             0.03,
-            "All pairwise Accuracy diffs ns\n($p_{\\mathrm{Holm}} \\geq 0.165$, $n=8$ subjects)",
+            "Ours-14D vs. mTAND: $p_{\\mathrm{Holm}}=0.031$\n(all other 4 official + V0: $p_{\\mathrm{Holm}} \\geq 0.059$, $n=8$)",
             transform=ax_loso.transAxes,
             ha="left",
             va="bottom",
-            fontsize=6.0,
+            fontsize=5.7,
             color="#1F2937",
             bbox=dict(boxstyle="round,pad=0.22", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
         )
@@ -1107,14 +1149,14 @@ def main() -> None:
     disjoint_res = json.loads(DISJOINT_JSON.read_text(encoding="utf-8"))
     supp_res = json.loads(SUPP_JSON.read_text(encoding="utf-8"))
     mlp_base_res = json.loads(MLP_BASELINES_JSON.read_text(encoding="utf-8"))
-    raindrop_res = json.loads(RAINDROP_JSON.read_text(encoding="utf-8"))
+    official = load_official_benchmarks(main_res, disjoint_res)
 
     reports = []
     reports.extend(build_fig1_architecture())
-    reports.extend(build_fig2_benchmarks(main_res, disjoint_res, mlp_base_res, raindrop_res))
+    reports.extend(build_fig2_benchmarks(official))
     reports.extend(build_fig3_ablation(main_res, supp_res, mlp_base_res))
     reports.extend(build_fig4_dropout(main_res, mlp_base_res))
-    reports.extend(build_fig5_loso_and_occlusion(main_res, supp_res))
+    reports.extend(build_fig5_loso_and_occlusion(official, supp_res))
 
     print("Generated vector figures:", len(reports))
     for r in reports:

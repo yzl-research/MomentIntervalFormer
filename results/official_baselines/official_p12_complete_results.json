@@ -1,0 +1,373 @@
+{
+  "dataset": "P12-Disjoint-5Fold",
+  "n_gpus": 2,
+  "gpu_names": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "torch_version": "2.11.0+cu130",
+  "packages": {
+    "torch_geometric": "2.8.1"
+  },
+  "repo_shas": {
+    "Raindrop": "892eb57",
+    "Warpformer": "377d64d",
+    "mTAN": "7a3d536"
+  },
+  "ours9d_ref": {
+    "raw1": [
+      85.2508,
+      86.318,
+      85.6586,
+      86.1245,
+      85.6082
+    ],
+    "raw2": [
+      51.8854,
+      56.0818,
+      50.5195,
+      56.2935,
+      55.5818
+    ],
+    "sec_per_fold": 39.3,
+    "params": 106369
+  },
+  "check0_parity_fold1": {
+    "params": 106369,
+    "auroc": 85.2508,
+    "ref_auroc": 85.2508,
+    "diff_auroc": 0.0,
+    "auprc": 51.8854,
+    "ref_auprc": 51.8854,
+    "diff_auprc": 0.0,
+    "sec": 37.6
+  },
+  "models": {
+    "mTAND-Official+Static": {
+      "n_folds": 5,
+      "raw1": [
+        85.4896,
+        86.6952,
+        85.7839,
+        86.493,
+        86.2873
+      ],
+      "raw2": [
+        52.4774,
+        56.2318,
+        53.2527,
+        52.2393,
+        54.2433
+      ],
+      "raw_brier": [
+        0.13576,
+        0.14243,
+        0.1657,
+        0.15422,
+        0.1818
+      ],
+      "m1": 86.15,
+      "s1": 0.5,
+      "ci1": [
+        85.53,
+        86.77
+      ],
+      "m2": 53.69,
+      "s2": 1.62,
+      "ci2": [
+        51.67,
+        55.7
+      ],
+      "brier_mean": 0.156,
+      "brier_std": 0.0184,
+      "params": 281218,
+      "sec_per_fold": 205.1,
+      "folds": [
+        {
+          "fold": 1,
+          "seed": 43,
+          "val_auroc": 87.775,
+          "auroc": 85.4896,
+          "auprc": 52.4774,
+          "brier": 0.13576,
+          "sec": 205.8,
+          "eff_bs": 64,
+          "params": 281218
+        },
+        {
+          "fold": 2,
+          "seed": 44,
+          "val_auroc": 86.1708,
+          "auroc": 86.6952,
+          "auprc": 56.2318,
+          "brier": 0.14243,
+          "sec": 204.9,
+          "eff_bs": 64,
+          "params": 281218
+        },
+        {
+          "fold": 3,
+          "seed": 45,
+          "val_auroc": 85.5906,
+          "auroc": 85.7839,
+          "auprc": 53.2527,
+          "brier": 0.1657,
+          "sec": 204.7,
+          "eff_bs": 64,
+          "params": 281218
+        },
+        {
+          "fold": 4,
+          "seed": 46,
+          "val_auroc": 85.8477,
+          "auroc": 86.493,
+          "auprc": 52.2393,
+          "brier": 0.15422,
+          "sec": 205.0,
+          "eff_bs": 64,
+          "params": 281218
+        },
+        {
+          "fold": 5,
+          "seed": 47,
+          "val_auroc": 90.1233,
+          "auroc": 86.2873,
+          "auprc": 54.2433,
+          "brier": 0.1818,
+          "sec": 205.0,
+          "eff_bs": 64,
+          "params": 281218
+        }
+      ],
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": -0.3578,
+        "pt_auroc": 0.018167,
+        "d_auroc": -1.73,
+        "delta_auprc": 0.3835,
+        "pt_auprc": 0.750451,
+        "d_auprc": 0.15
+      }
+    },
+    "Warpformer-Official+Static": {
+      "n_folds": 5,
+      "raw1": [
+        86.7556,
+        86.7935,
+        84.4731,
+        86.3956,
+        85.6639
+      ],
+      "raw2": [
+        52.8566,
+        56.292,
+        49.7728,
+        53.4355,
+        53.8375
+      ],
+      "raw_brier": [
+        0.11999,
+        0.1121,
+        0.15015,
+        0.21661,
+        0.13101
+      ],
+      "m1": 86.02,
+      "s1": 0.97,
+      "ci1": [
+        84.81,
+        87.23
+      ],
+      "m2": 53.24,
+      "s2": 2.34,
+      "ci2": [
+        50.33,
+        56.14
+      ],
+      "brier_mean": 0.146,
+      "brier_std": 0.042,
+      "params": 177478,
+      "encoder_params": 176964,
+      "sec_per_fold": 1536.9,
+      "folds": [
+        {
+          "fold": 1,
+          "seed": 43,
+          "val_auroc": 87.3734,
+          "auroc": 86.7556,
+          "auprc": 52.8566,
+          "brier": 0.11999,
+          "sec": 1516.3,
+          "eff_bs": 32,
+          "params": 177478,
+          "encoder_params": 176964
+        },
+        {
+          "fold": 2,
+          "seed": 44,
+          "val_auroc": 85.7231,
+          "auroc": 86.7935,
+          "auprc": 56.292,
+          "brier": 0.1121,
+          "sec": 1508.4,
+          "eff_bs": 32,
+          "params": 177478,
+          "encoder_params": 176964
+        },
+        {
+          "fold": 3,
+          "seed": 45,
+          "val_auroc": 85.7596,
+          "auroc": 84.4731,
+          "auprc": 49.7728,
+          "brier": 0.15015,
+          "sec": 1499.8,
+          "eff_bs": 32,
+          "params": 177478,
+          "encoder_params": 176964
+        },
+        {
+          "fold": 4,
+          "seed": 46,
+          "val_auroc": 84.8033,
+          "auroc": 86.3956,
+          "auprc": 53.4355,
+          "brier": 0.21661,
+          "sec": 1578.0,
+          "eff_bs": 32,
+          "params": 177478,
+          "encoder_params": 176964
+        },
+        {
+          "fold": 5,
+          "seed": 47,
+          "val_auroc": 88.5339,
+          "auroc": 85.6639,
+          "auprc": 53.8375,
+          "brier": 0.13101,
+          "sec": 1581.9,
+          "eff_bs": 32,
+          "params": 177478,
+          "encoder_params": 176964
+        }
+      ],
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": -0.2243,
+        "pt_auroc": 0.630475,
+        "d_auroc": -0.23,
+        "delta_auprc": 0.8335,
+        "pt_auprc": 0.288278,
+        "d_auprc": 0.55
+      }
+    },
+    "Raindrop_v2-Aligned": {
+      "n_folds": 5,
+      "raw1": [
+        82.8512,
+        82.6456,
+        81.6026,
+        82.8764,
+        80.3649
+      ],
+      "raw2": [
+        45.2506,
+        46.2617,
+        43.1955,
+        47.91,
+        40.786
+      ],
+      "raw_brier": [
+        0.16588,
+        0.1899,
+        0.20607,
+        0.129,
+        0.20029
+      ],
+      "m1": 82.07,
+      "s1": 1.09,
+      "ci1": [
+        80.72,
+        83.42
+      ],
+      "m2": 44.68,
+      "s2": 2.77,
+      "ci2": [
+        41.24,
+        48.12
+      ],
+      "brier_mean": 0.1782,
+      "brier_std": 0.0315,
+      "params": 19789024,
+      "sec_per_fold": 893.4,
+      "folds": [
+        {
+          "fold": 1,
+          "seed": 43,
+          "val_auroc": 83.3003,
+          "auroc": 82.8512,
+          "auprc": 45.2506,
+          "brier": 0.16588,
+          "sec": 894.7,
+          "eff_bs": 128,
+          "params": 19789024
+        },
+        {
+          "fold": 2,
+          "seed": 44,
+          "val_auroc": 81.2541,
+          "auroc": 82.6456,
+          "auprc": 46.2617,
+          "brier": 0.1899,
+          "sec": 895.4,
+          "eff_bs": 128,
+          "params": 19789024
+        },
+        {
+          "fold": 3,
+          "seed": 45,
+          "val_auroc": 81.3446,
+          "auroc": 81.6026,
+          "auprc": 43.1955,
+          "brier": 0.20607,
+          "sec": 894.8,
+          "eff_bs": 128,
+          "params": 19789024
+        },
+        {
+          "fold": 4,
+          "seed": 46,
+          "val_auroc": 81.7052,
+          "auroc": 82.8764,
+          "auprc": 47.91,
+          "brier": 0.129,
+          "sec": 891.3,
+          "eff_bs": 128,
+          "params": 19789024
+        },
+        {
+          "fold": 5,
+          "seed": 47,
+          "val_auroc": 83.8624,
+          "auroc": 80.3649,
+          "auprc": 40.786,
+          "brier": 0.20029,
+          "sec": 890.9,
+          "eff_bs": 128,
+          "params": 19789024
+        }
+      ],
+      "vs_ours9d": {
+        "vs": "Ours-9D",
+        "delta_auroc": 3.7239,
+        "pt_auroc": 0.001364,
+        "d_auroc": 3.55,
+        "delta_auprc": 9.3916,
+        "pt_auprc": 0.002958,
+        "d_auprc": 2.89
+      }
+    }
+  },
+  "errors": {},
+  "elapsed_min": 131.46
+}

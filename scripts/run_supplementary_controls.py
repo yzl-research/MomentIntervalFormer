@@ -17,17 +17,12 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 from moment_interval_former import (
-    HiPatchLite,
     MomentIntervalFormer,
-    RaindropFullModel,
-    TimeCHEATLite,
-    WarpformerFullModel,
     load_json,
     paired_test_summary,
     save_json,
     seed_everything,
     summarize_folds,
-    tPatchGNNFullModel,
     train_eval_fold_per_batch,
 )
 from moment_interval_former.data import (
@@ -115,49 +110,6 @@ def run_block2_branchb_masking(p12_data, epochs=20, device=None):
         res[label] = summarize_folds(m1s, m2s)
         res[label]["mean_unobs_attn_pct"] = round(float(np.mean(umasses)), 2)
     return res, trained_9d_models
-
-
-def run_block3_recent_baselines_and_timing(p12_data, epochs=20, device=None, ckpt_cb=None):
-    configs = [
-        ("TimeCHEAT-Compact (105K)", lambda: TimeCHEATLite(36, 9, 1, d_model=72, n_patches=8), 128, 1, 5),
-        ("TimeCHEAT-Wide (210K)", lambda: TimeCHEATLite(36, 9, 1, d_model=104, n_patches=8), 128, 1, 5),
-        ("HiPatch-Compact (104K)", lambda: HiPatchLite(36, 9, 1, d_model=72, fine_patches=12), 128, 1, 5),
-        ("HiPatch-Wide (206K)", lambda: HiPatchLite(36, 9, 1, d_model=104, fine_patches=12), 128, 1, 5),
-        ("Ours-9D (Timing-Fold1)", lambda: MomentIntervalFormer(36, 9, 1, mom_dim=9), 128, 1, 1),
-        ("Warpformer-Full (Timing-F1)", lambda: WarpformerFullModel(36, 9, 1, d_w=52, K1=16, K2=8), 128, 1, 1),
-        ("tPatchGNN-Full (Timing-F1)", lambda: tPatchGNNFullModel(36, 9, 1, n_patches=10, d_p=72), 128, 1, 1),
-        ("Raindrop-EqualStep (bs32x4)", lambda: RaindropFullModel(36, 9, 1, d_ob=64), 32, 4, 1),
-    ]
-    res = {}
-    for label, fn, bs, accum, n_folds in configs:
-        m1s, m2s, secs, sp_ep, ms_steps, n_params, opt_steps = [], [], [], [], [], 0, 0
-        for sp in range(1, n_folds + 1):
-            tr, va, te, _, _ = get_fold_tensors(p12_data, sp)
-            info, _ = train_eval_fold_per_batch(
-                fn, tr, va, te, num_classes=1, batch_size=bs, epochs=epochs, accum_steps=accum, seed=42 + sp, device=device
-            )
-            n_params = info["params"]
-            opt_steps = info["opt_steps"]
-            m1s.append(info["m1"])
-            m2s.append(info["m2"])
-            secs.append(info["elapsed_s"])
-            sp_ep.append(info["sec_per_epoch"])
-            ms_steps.append(info["ms_per_step"])
-            print(
-                f"[RecentBaselines] {label} ({n_params:,}p) Fold {sp}/{n_folds}: AUROC={info['m1']:.2f} AUPRC={info['m2']:.2f} "
-                f"({info['elapsed_s']:.1f}s, {info['ms_per_step']:.1f}ms/step)",
-                flush=True,
-            )
-        res[label] = summarize_folds(m1s, m2s)
-        res[label]["params"] = int(n_params)
-        res[label]["folds_run"] = int(n_folds)
-        res[label]["opt_steps"] = int(opt_steps)
-        res[label]["mean_sec"] = round(float(np.mean(secs)), 2)
-        res[label]["mean_sec_per_epoch"] = round(float(np.mean(sp_ep)), 3)
-        res[label]["mean_ms_per_step"] = round(float(np.mean(ms_steps)), 2)
-        if ckpt_cb is not None:
-            ckpt_cb(res)
-    return res
 
 
 def run_block4_timing_shuffle_and_bursty(p12_data, pam_dir=None, epochs=20, device=None):
@@ -309,8 +261,6 @@ def run_smoke_test():
         ("PreNorm_NoInputLN", lambda: MomentIntervalFormer(c_dim, d_stat, 1, mom_dim=9, use_val_norm=False, norm_first=True)),
         ("PostNorm_InputLN", lambda: MomentIntervalFormer(c_dim, d_stat, 1, mom_dim=9, use_val_norm=True, norm_first=False)),
         ("Ours-14D-Shrink", lambda: MomentIntervalFormer(c_dim, d_stat, 1, mom_dim=14, mask_unobs_attn=True, shrink_rho=True)),
-        ("TimeCHEATLite", lambda: TimeCHEATLite(c_dim, d_stat, 1, d_model=72, n_patches=8)),
-        ("HiPatchLite", lambda: HiPatchLite(c_dim, d_stat, 1, d_model=72, fine_patches=12)),
     ]:
         info, _ = train_eval_fold_per_batch(fn, tr, va, te, num_classes=1, batch_size=4, epochs=1, device=dev, measure_unobs_mass=True)
         print(f"[SMOKE] {tag:20s}: params={info['params']:,}, m1={info['m1']:.2f}, sec={info['elapsed_s']:.2f}s", flush=True)
@@ -327,7 +277,7 @@ def run_smoke_test():
 
 def main():
     parser = argparse.ArgumentParser(description="Run supplementary normalization, masking, baseline, and occlusion controls.")
-    parser.add_argument("--blocks", type=str, default="1,2,3,4,5")
+    parser.add_argument("--blocks", type=str, default="1,2,4,5")
     parser.add_argument("--data_root", type=str, default="./data")
     parser.add_argument("--out_dir", type=str, default="./results")
     parser.add_argument("--pam_dir", type=str, default="./data/pamap2")
@@ -354,15 +304,6 @@ def main():
     if 2 in blocks:
         b2_res, pre_models = run_block2_branchb_masking(p12_data, epochs=args.epochs, device=device)
         ckpt["blocks"]["block2_branchb_masking"] = b2_res
-        save_json(ckpt_path, ckpt)
-    if 3 in blocks:
-        def _save_b3(partial_res):
-            ckpt["blocks"]["block3_2025_baselines"] = partial_res
-            save_json(ckpt_path, ckpt)
-
-        ckpt["blocks"]["block3_2025_baselines"] = run_block3_recent_baselines_and_timing(
-            p12_data, epochs=args.epochs, device=device, ckpt_cb=_save_b3
-        )
         save_json(ckpt_path, ckpt)
     if 4 in blocks:
         ckpt["blocks"]["block4_timing_bursty"] = run_block4_timing_shuffle_and_bursty(

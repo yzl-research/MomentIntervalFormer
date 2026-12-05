@@ -1,6 +1,6 @@
 # MomentIntervalFormer
 
-PyTorch implementation, benchmark runners, plotting code, and result logs for:
+PyTorch implementation, internal ablation runners, official external repository benchmarks, figure-generation code, and result logs for:
 
 > **MomentIntervalFormer: observed-moment and continuous-time learning for irregular ICU and wearable time-series classification**
 
@@ -12,51 +12,74 @@ MomentIntervalFormer/
 ├── README.md
 ├── requirements.txt
 ├── moment_interval_former/
-│   ├── __init__.py                             # Package exports
+│   ├── __init__.py                             # Core MomentIntervalFormer exports & statistical helpers
 │   ├── model.py                                # ContinuousTimeEncoding and MomentIntervalFormer
-│   ├── baselines.py                            # Capacity-matched baseline re-implementations (SeFT, Raindrop, Warpformer, t-PatchGNN, TimeCHEATLite, HiPatchLite)
 │   ├── data.py                                 # P12, P19, PAMAP2 loaders, train-only standardization, and corruption transforms
 │   └── training.py                             # Training loops, evaluation metrics, and paired statistical tests
 ├── scripts/
-│   ├── run_main_benchmarks.py                  # Main benchmark & ablation runner
-│   ├── run_p12_disjoint_and_pam_checks.py      # Record-disjoint P12, PAM LR probe, and second mask seed runner
-│   ├── run_p12_disjoint_baselines_and_mlp.py   # Five-baseline record-disjoint P12 & matched 9-D MLP dropout runner
-│   ├── run_p12_disjoint_raindrop.py            # Record-disjoint P12 Raindrop runner
-│   ├── run_supplementary_controls.py           # Supplementary controls (2025 baselines, 2x2 Norm grid, occlusion)
-│   ├── run_branchb_shuffle_and_normte.py       # Branch-B step permutation & horizon-normalized TE runner
+│   ├── run_main_benchmarks.py                  # Main MomentIntervalFormer variants (V0, Ours-9D/14D), P12 semantic subsets, dropout & occlusion
+│   ├── run_p12_disjoint_and_pam_checks.py      # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
+│   ├── run_p12_disjoint_baselines_and_mlp.py   # Record-disjoint & official P12 matched 9-D Moment-MLP ablations
+│   ├── run_supplementary_controls.py           # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
+│   ├── run_branchb_shuffle_and_normte.py       # Isolated Branch-B step permutation & horizon-normalized TE controls
 │   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 from ./results/
-│   └── official_baselines/                     # Direct verification against 6 official external repositories (Table B3)
-│       ├── run_official_warpformer_raindrop.py # Warpformer & Raindrop_v2 official runners
-│       ├── run_official_tpatchgnn.py           # t-PatchGNN official runner
-│       ├── run_official_timecheat.py           # TimeCHEAT official runner
-│       ├── run_official_hipatch.py             # Hi-Patch official runner
-│       └── run_official_seft.py                # SeFT (TensorFlow) official runner
+│   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
+│       ├── run_official_p12_complete.py        # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
+│       ├── run_official_seft.py                # P12-Disjoint: SeFT (TensorFlow)
+│       ├── run_official_hipatch.py             # P12-Disjoint: Hi-Patch
+│       ├── run_official_p19_part1.py           # P19-Disjoint: SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2
+│       ├── run_official_p19_part2.py           # P19-Disjoint: Hi-Patch
+│       ├── run_official_pam_part1.py           # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
+│       ├── run_official_pam_part2.py           # PAM-NoOverlap & PAM-LOSO: Hi-Patch
+│       ├── run_official_tpatchgnn.py           # P12 diagnostic exclusion: forecasting-native t-PatchGNN
+│       └── run_official_timecheat.py           # P12 diagnostic exclusion: forecasting-native TimeCHEAT
 └── results/
-    ├── main_benchmarks_log.txt                 # Main benchmark suite (P12 official, P19, PAM-5F, LOSO, ablations, dropout)
-    ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, SeFT, Ours-9D/14D), PAM LR & seed checks
-    ├── p12_disjoint_baselines_and_mlp.json     # Record-disjoint P12 (Warpformer, t-PatchGNN, 9-D MLPs) & 9-D MLP dropout
-    ├── p12_disjoint_raindrop.json              # Record-disjoint P12 (Raindrop)
-    ├── supplementary_controls.json             # Appendix B controls (2025 adaptations, 2x2 Norm, equal-step, 5-fold occlusion)
-    ├── branchb_shuffle_and_normte.json         # Appendix B controls (Branch-B step shuffle, NormTE)
-    └── official_baselines/                     # Verbatim JSON logs for 6/6 official repository runs (Table B3)
-        ├── official_baselines_results.json     # Warpformer & Raindrop_v2 (plus Fold-1 Ours-9D parity check)
-        ├── official_tpatchgnn_results.json     # t-PatchGNN
-        ├── official_remaining_results.json     # TimeCHEAT
-        ├── official_hipatch_seft_results.json  # Hi-Patch
-        └── official_seft_results.json          # SeFT
+    ├── main_benchmarks_log.txt                 # MomentIntervalFormer (P12 official, P19, PAM-5F, LOSO, SemGroup, dropout)
+    ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, Ours-9D, Ours-14D), PAM LR & two-seed mask checks
+    ├── p12_disjoint_baselines_and_mlp.json     # Matched 9-D Moment-MLP controls & Fold-1 parity check
+    ├── supplementary_controls.json             # Appendix B internal controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
+    ├── branchb_shuffle_and_normte.json         # Appendix B internal controls (Branch-B step shuffle, NormTE)
+    └── official_baselines/                     # Verbatim JSON logs for all 4-dataset official runs & P12 diagnostics
+        ├── official_p12_complete_results.json  # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
+        ├── official_seft_results.json          # P12-Disjoint: SeFT
+        ├── official_hipatch_seft_results.json  # P12-Disjoint: Hi-Patch
+        ├── official_p19_part1_results.json     # P19-Disjoint: SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2
+        ├── official_p19_hipatch_results.json   # P19-Disjoint: Hi-Patch
+        ├── official_pam_part1_results.json     # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
+        ├── official_pam_hipatch_results.json   # PAM-NoOverlap & PAM-LOSO: Hi-Patch
+        ├── official_tpatchgnn_results.json     # P12 diagnostic exclusion: t-PatchGNN
+        └── official_remaining_results.json     # P12 diagnostic exclusion: TimeCHEAT
 ```
+
+## 4-Dataset x 5-Official-Repository Benchmark Summary
+
+All convergent external baseline runs execute the unmodified core architectures from their official upstream repositories under the identical zero-leakage protocol (shared fold partitions, integer seeds `{43..47}` for 5-fold CV and `{42..49}` for 8-fold LOSO, fold-internal train-only standardization, inverse-prevalence BCE weighting on P12/P19, and validation-AUROC/Accuracy selection; Fold-1/0 `Ours-9D` parity confirmed bit-exact at $\Delta = 0.0000\%$ in every kernel).
+
+| Model (Official Repo @ SHA) | P12-Disjoint (AUROC / AUPRC, Time) | P19-Disjoint (AUROC / AUPRC, Time) | PAM-5F (Acc / F1, Time) | PAM-LOSO (Acc / F1, Time) |
+| :--- | :---: | :---: | :---: | :---: |
+| `V0` (Branch A Backbone) | 84.33 / 48.92 (31.4 s) | 92.65 / 57.72 (34.4 s) | 91.22 / 91.13 (28.8 s) | 81.57 / 78.69 (30.9 s) |
+| `SeFT` (`BorgwardtLab/Set_Functions_for_Time_Series` @ `6abd69c`) | 84.44 / 48.39 (100.4 s) | 92.03 / 56.12 (183.1 s) | 92.98 / 92.98 (238.6 s) | 83.15 / 78.90 (255.3 s) |
+| `mTAND` (`reml-lab/mTAN` @ `7a3d536`; `+Static` on P12/P19) | **86.15** / 53.69 (205.1 s) | 83.68 / 27.37 (201.2 s) | 90.53 / 90.65 (72.8 s) | 69.84 / 65.43 (78.3 s) |
+| `Raindrop_v2` (`mims-harvard/Raindrop` @ `892eb57`) | 82.07 / 44.68 (893.4 s) | 88.21 / 45.63 (1,405.4 s) | 90.53 / 90.59 (426.7 s) | 84.09 / 82.24 (445.8 s) |
+| `Warpformer` (`imJiawen/Warpformer` @ `377d64d`; `+Static` on P12/P19) | 86.02 / 53.24 (1,536.9 s) | 92.65 / 57.37 (2,490.9 s) | 93.70 / 93.70 (2,491.5 s) | 83.25 / 79.86 (2,726.6 s) |
+| `Hi-Patch` (`qianlima-lab/Hi-Patch` @ `ae3cb7c`) | 85.15 / 50.64 (1,841.6 s) | 91.12 / 51.53 (2,731.8 s) | **93.85 / 93.86** (4,223.8 s) | 79.97 / 76.16 (4,753.6 s) |
+| **`Ours-9D` (Default, 106K)** | 85.79 / 54.07 (39.3 s) | 93.07 / 59.58 (52.2 s) | 92.71 / 92.64 (31.1 s) | 84.13 / 81.19 (33.3 s) |
+| **`Ours-14D` (+PP & Dir, 107K)** | 85.77 / **54.17** (39.1 s) | **93.42 / 60.83** (51.3 s) | 92.67 / 92.59 (31.1 s) | **85.75 / 83.19** (33.5 s) |
+
+*P12 diagnostic exclusions (forecasting-native official repositories under-converging within the 20-epoch classification budget)*:
+- `t-PatchGNN` (`usail-hkust/t-PatchGNN` @ `939e0f5`): 77.92 +/- 8.98 AUROC / 40.36 +/- 13.43 AUPRC (757.2 s/fold; stalled near 68--69% val AUROC on 2/5 folds).
+- `TimeCHEAT` (`Alrash/TimeCHEAT` @ `2070bfc`, natively static-free): 70.30 +/- 10.59 AUROC / 30.68 +/- 9.43 AUPRC (3,252.9 s/fold).
 
 ## File Mapping
 
 | Script | Result Log | Manuscript Sections & Figures |
 | :--- | :--- | :--- |
-| `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4, Figs. 2(b--d), 3(a), 4, 5(a) |
-| `scripts/run_p12_disjoint_and_pam_checks.py` | `results/p12_disjoint_and_pam_checks.json` | Table A2(A--C), Fig. 2(a) |
-| `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table A2(A), Table 3, Figs. 2(a), 3(b), 4 |
-| `scripts/run_p12_disjoint_raindrop.py` | `results/p12_disjoint_raindrop.json` | Table A2(A), Fig. 2(a) |
-| `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | Appendix B (Table B2A--B), Figs. 3(b), 5(b) |
-| `scripts/run_branchb_shuffle_and_normte.py` | `results/branchb_shuffle_and_normte.json` | Appendix B (Table B2A--B) |
-| `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Appendix B (Table B3) |
+| `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Tables 1, 2, 4, A1, B1, B3; Figs. 2, 5(a); Online Resource Table S1 |
+| `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4; Figs. 2--5; SemGroup, sensor dropout & attribution |
+| `scripts/run_p12_disjoint_and_pam_checks.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
+| `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
+| `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | Appendix B (Table B2), Online Resource Table S2, Figs. 3(b), 5(b) |
+| `scripts/run_branchb_shuffle_and_normte.py` | `results/branchb_shuffle_and_normte.json` | Appendix B (Table B2), Online Resource Table S2 |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -64,8 +87,8 @@ MomentIntervalFormer/
 To comply with dataset redistribution terms, raw data files are not included. Download the original public benchmarks from their official sources:
 
 1. **PhysioNet Challenge 2012 (P12)**: <https://physionet.org/content/challenge-2012/> (preprocessed via the standard `mims-harvard/Raindrop` `P12data` scripts: `ParseData.py`, `IrregularSampling.py`, `remove_outliers.py`).
-2. **PhysioNet Challenge 2019 (P19)**: <https://physionet.org/content/challenge-2019/> (whole-stay filtering $2 \le L \le 59$\,h as specified in Appendix A).
-3. **PAMAP2**: <https://archive.ics.uci.edu/dataset/231/pamap2+physical+activity+monitoring> (subjects 101--108, non-overlapping 6\,s windows $T=600$, 60\% uniform observation mask).
+2. **PhysioNet Challenge 2019 (P19)**: <https://physionet.org/content/challenge-2019/> (whole-stay filtering $2 \le L \le 59$ h as specified in Appendix A).
+3. **PAMAP2**: <https://archive.ics.uci.edu/dataset/231/pamap2+physical+activity+monitoring> (subjects 101--108, non-overlapping 6 s windows $T=600$, 60% uniform observation mask).
 
 ## CPU Verification
 
@@ -82,38 +105,24 @@ Figures (`fig1`--`fig5` in `.pdf` and `.png`) are written to `./figures_reproduc
 
 ## Full GPU Reproduction
 
-Experiments were run in PyTorch on a single NVIDIA Tesla T4 GPU (16 GB VRAM) using FP16 mixed precision for backbone layers, FP32 accumulation for Branch B moment descriptors, and fold seeds `{43, 44, 45, 46, 47}`:
+Experiments were run in PyTorch on a single NVIDIA Tesla T4 GPU (16 GB VRAM) using FP16 mixed precision for MomentIntervalFormer backbones, FP32 accumulation for Branch B moment descriptors, and fold seeds `{43..47}` (5-fold CV) / `{42..49}` (8-fold LOSO):
 
 ```bash
-# Main benchmark suite (P12 official splits, P19, PAM-NoOverlap, 8-fold LOSO PAM, feature ablations, sensor dropout)
-python scripts/run_main_benchmarks.py --data_root ./data > main_benchmarks_log.txt
+# MomentIntervalFormer benchmarks & internal ablations (V0, Ours-9D, Ours-14D, SemGroup, dropout)
+python scripts/run_main_benchmarks.py --data_root ./data > results/main_benchmarks_log.txt
 
-# Record-disjoint P12, PAM LR probe, and second mask seed
-python scripts/run_p12_disjoint_and_pam_checks.py --data_root ./data --out_dir ./out_p12_disjoint
+# Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
+python scripts/run_p12_disjoint_and_pam_checks.py --data_root ./data --out_dir ./results
 
-# Record-disjoint P12 extensions (capacity-matched Warpformer, t-PatchGNN, 9-D MLPs, Raindrop)
-python scripts/run_p12_disjoint_baselines_and_mlp.py --data_root ./data --out_dir ./out_p12_baselines
-python scripts/run_p12_disjoint_raindrop.py --data_root ./data --out_dir ./out_p12_raindrop
+# Matched 9-D Moment-MLP ablations & Fold-1 parity check
+python scripts/run_p12_disjoint_baselines_and_mlp.py --data_root ./data --out_dir ./results
 
-# Supplementary T4 controls (Appendix B, Table B2 & Fig. 5b)
-python scripts/run_supplementary_controls.py --blocks 1,2,3,4,5 --data_root ./data --out_dir ./out_supplementary_controls
-python scripts/run_branchb_shuffle_and_normte.py --data_root ./data --out_dir ./out_branchb_controls
+# Supplementary T4 internal controls (Appendix B, Table B2 & Fig. 5b)
+python scripts/run_supplementary_controls.py --blocks 1,2,4,5 --data_root ./data --out_dir ./results
+python scripts/run_branchb_shuffle_and_normte.py --data_root ./data --out_dir ./results
 ```
 
-## Official External Repository Verification (Table B3)
-
-The `scripts/official_baselines/` scripts reproduce direct verification against all six official upstream repositories on the identical record-disjoint PhysioNet 2012 5-fold splits ($N_{\text{oof}}=11{,}988$, fold-internal train-only standardization, integer seeds `{43..47}`, 20 epochs, inverse-prevalence weighted loss, validation-AUROC selection on a single Tesla T4 16 GB):
-
-| Baseline | Upstream Repository & Pinned Commit | Runner Script | Result JSON |
-| :--- | :--- | :--- | :--- |
-| `Warpformer` | `imJiawen/Warpformer` @ `377d64d` | `scripts/official_baselines/run_official_warpformer_raindrop.py` | `results/official_baselines/official_baselines_results.json` |
-| `Raindrop_v2` | `mims-harvard/Raindrop` @ `892eb57` | `scripts/official_baselines/run_official_warpformer_raindrop.py` | `results/official_baselines/official_baselines_results.json` |
-| `t-PatchGNN` | `usail-hkust/t-PatchGNN` @ `939e0f5` | `scripts/official_baselines/run_official_tpatchgnn.py` | `results/official_baselines/official_tpatchgnn_results.json` |
-| `TimeCHEAT` | `Alrash/TimeCHEAT` @ `2070bfc` | `scripts/official_baselines/run_official_timecheat.py` | `results/official_baselines/official_remaining_results.json` |
-| `Hi-Patch` | `qianlima-lab/Hi-Patch` @ `ae3cb7c` | `scripts/official_baselines/run_official_hipatch.py` | `results/official_baselines/official_hipatch_seft_results.json` |
-| `SeFT` | `BorgwardtLab/Set_Functions_for_Time_Series` @ `6abd69c` | `scripts/official_baselines/run_official_seft.py` | `results/official_baselines/official_seft_results.json` |
-
-Each script was executed standalone on Kaggle Tesla T4 (cloning the upstream repository at the pinned SHA inside the working runtime; installing `reformer_pytorch` for `t-PatchGNN`, using `torch_geometric.utils.scatter` in place of compiled `torch_scatter` for `Raindrop_v2`/`Hi-Patch`, and running `SeFT` under TensorFlow 2.21 + `tf-keras` with `seft/models/__init__.py` skipping legacy TF1 `phased_lstm.py`).
+For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use `torch_geometric.utils.scatter` in place of compiled `torch_scatter`, and `SeFT` runs under TensorFlow 2.21 + `tf-keras` with `seft/models/__init__.py` skipping legacy TF1 `phased_lstm.py`.
 
 ## License
 

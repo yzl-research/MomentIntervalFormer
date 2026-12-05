@@ -1,13 +1,5 @@
 """MomentIntervalFormer package for irregular physiological time-series classification."""
 
-from .baselines import (
-    HiPatchLite,
-    RaindropFullModel,
-    SeFTFullModel,
-    TimeCHEATLite,
-    WarpformerFullModel,
-    tPatchGNNFullModel,
-)
 from .model import ContinuousTimeEncoding, MomentIntervalFormer
 from .training import (
     count_params,
@@ -26,12 +18,6 @@ from .training import (
 __all__ = [
     "ContinuousTimeEncoding",
     "MomentIntervalFormer",
-    "SeFTFullModel",
-    "RaindropFullModel",
-    "WarpformerFullModel",
-    "tPatchGNNFullModel",
-    "TimeCHEATLite",
-    "HiPatchLite",
     "seed_everything",
     "count_params",
     "load_json",

@@ -15,9 +15,6 @@ if REPO_ROOT not in sys.path:
 
 from moment_interval_former import (
     MomentIntervalFormer,
-    SeFTFullModel,
-    WarpformerFullModel,
-    tPatchGNNFullModel,
     save_json,
     seed_everything,
     summarize_folds,
@@ -51,10 +48,9 @@ def main():
     out_path = os.path.join(args.out_dir, "p12_disjoint_and_pam_checks.json")
     summary = {"p12_disjoint": {}, "lr_sensitivity_pam_f1": {}, "pam_mask_seeds": {}}
 
-    print("=== Patient-Disjoint P12 5-Fold CV (V0, SeFT-Full, Ours-9D, Ours-14D) ===", flush=True)
+    print("=== Patient-Disjoint P12 5-Fold CV (V0, Ours-9D, Ours-14D) ===", flush=True)
     for mname, fn in [
         ("V0", lambda di, ds: MomentIntervalFormer(di, ds, 1, use_moments=False)),
-        ("SeFT-Full", lambda di, ds: SeFTFullModel(di, ds, 1)),
         ("Ours-9D", lambda di, ds: MomentIntervalFormer(di, ds, 1, mom_dim=9, use_gate=True)),
         ("Ours-14D", lambda di, ds: MomentIntervalFormer(di, ds, 1, mom_dim=14, use_gate=True)),
     ]:
@@ -76,9 +72,6 @@ def main():
     print("\n=== PAM-NoOverlap Fold-1 Learning-Rate Probe (mask_seed=42) ===", flush=True)
     tr, va, te, di, ds = load_pam_disjoint(1, data_root=args.data_root, mask_seed=42)
     lr_models = [
-        ("SeFT-Full", lambda: SeFTFullModel(di, ds, 8)),
-        ("Warpformer-Full", lambda: WarpformerFullModel(di, ds, 8)),
-        ("tPatchGNN-Full", lambda: tPatchGNNFullModel(di, ds, 8)),
         ("Ours-9D", lambda: MomentIntervalFormer(di, ds, 8, mom_dim=9, use_gate=True)),
     ]
     for lr_val in [5e-4, 2e-3]:

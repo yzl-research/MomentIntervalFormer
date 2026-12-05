@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Patient-disjoint P12 baseline extensions and matched 9-D Moment-MLP ablations."""
+"""Patient-disjoint P12 matched 9-D Moment-MLP ablations and Fold-1 parity check."""
 
 import argparse
 import os
@@ -16,13 +16,11 @@ if REPO_ROOT not in sys.path:
 
 from moment_interval_former import (
     MomentIntervalFormer,
-    WarpformerFullModel,
     count_params,
     eval_preds,
     save_json,
     seed_everything,
     summarize_folds,
-    tPatchGNNFullModel,
     train_one_fold,
 )
 from moment_interval_former.data import drop_sensors_exact, load_p12_disjoint, load_p12_official
@@ -62,7 +60,6 @@ def main():
         "fold1_parity_check": {},
         "official_p12_mlp_9d": {},
         "disjoint_p12_mlp_9d": {},
-        "disjoint_p12_baselines": {},
     }
     save_json(out_path, summary)
 
@@ -160,30 +157,6 @@ def main():
         res["sec_per_fold"] = round(float(np.mean(t_l)), 1)
         res["vs_ours9d"] = paired_vs_ours9d(m1_l, m2_l)
         summary["disjoint_p12_mlp_9d"][mname] = res
-        save_json(out_path, summary)
-
-    print("\n=== t-PatchGNN-Full & Warpformer-Full (Patient-Disjoint P12 5-Fold) ===", flush=True)
-    for mname, fn in [
-        ("t-PatchGNN-Full", lambda d_i, d_s: tPatchGNNFullModel(d_i, d_s, 1)),
-        ("Warpformer-Full", lambda d_i, d_s: WarpformerFullModel(d_i, d_s, 1)),
-    ]:
-        m1_l, m2_l, t_l = [], [], []
-        n_params = None
-        for sp in range(1, 6):
-            tr, va, te, di, ds = load_p12_disjoint(sp, data_root=args.data_root)
-            seed_everything(42 + sp)
-            mdl = fn(di, ds).to(dev)
-            if n_params is None:
-                n_params = count_params(mdl)
-            bv, t1, t2, sec, _, _ = train_one_fold(mdl, tr, va, te, dev, num_classes=1, epochs=20, bs=128)
-            m1_l.append(t1)
-            m2_l.append(t2)
-            t_l.append(sec)
-        res = summarize_folds(m1_l, m2_l)
-        res["params"] = n_params
-        res["sec_per_fold"] = round(float(np.mean(t_l)), 1)
-        res["vs_ours9d"] = paired_vs_ours9d(m1_l, m2_l)
-        summary["disjoint_p12_baselines"][mname] = res
         save_json(out_path, summary)
 
     print(f"Saved summary to {out_path}", flush=True)
