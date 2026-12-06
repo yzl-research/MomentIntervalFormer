@@ -738,7 +738,9 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
             )
 
         ax_t.set_xscale("log")
-        ax_t.set_xlim(22.0, 32000.0)
+        ax_t.set_xlim(9.5, 36000.0)
+        ax_t.set_xticks([10, 100, 1000, 10000])
+        ax_t.set_xticklabels([r"$10^1$", r"$10^2$", r"$10^3$", r"$10^4$"])
         ax_t.set_yticks(y)
         ax_t.set_yticklabels(labels_time, fontsize=6.9)
         ax_t.set_ylim(-0.65, len(models) - 0.35)
@@ -779,7 +781,7 @@ def build_fig3_ablation(
     with plt.rc_context(PAPER_RC):
         fig, (ax1, ax2, ax3) = plt.subplots(
             1, 3, figsize=(FIG_WIDTH_IN, 2.78),
-            gridspec_kw={"width_ratios": [1.18, 0.68, 0.96]},
+            gridspec_kw={"width_ratios": [1.28, 0.62, 0.92]},
             layout="constrained",
         )
 
@@ -803,7 +805,7 @@ def build_fig3_ablation(
 
         for xi, mu, sd, col, mk in zip(x1, vals1, errs1, cols1, mrks1):
             ax1.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            ax1.text(xi, mu + sd + 0.35, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.8,
+            ax1.text(xi, mu + sd + 0.35, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.2,
                      fontweight="bold" if xi == len(x1) - 1 else "normal")
 
         ax1.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
@@ -944,12 +946,24 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         ax1.text(51.4, auc_v0 - 0.35, f"V0: {auc_v0:.2f}%",
                  va="top", ha="left", fontsize=5.8, color=PALETTE["blue"])
 
-        ax2.text(51.4, prc_14d + 1.05, f"Ours-14D: {prc_14d:.2f}%",
-                 va="bottom", ha="left", fontsize=5.7, color=PALETTE["bluish_green"])
-        ax2.text(51.4, prc_9d - 0.10, f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
-                 va="center", ha="left", fontsize=5.8, fontweight="bold", color=PALETTE["vermillion"])
-        ax2.text(51.4, prc_v0 - 0.85, f"V0: {prc_v0:.2f}%",
-                 va="top", ha="left", fontsize=5.8, color=PALETTE["blue"])
+        ax2.annotate(
+            f"Ours-14D: {prc_14d:.2f}%",
+            xy=(50.0, prc_14d), xytext=(53.0, 44.5),
+            va="bottom", ha="left", fontsize=5.7, color=PALETTE["bluish_green"],
+            arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
+        )
+        ax2.annotate(
+            f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
+            xy=(50.0, prc_9d), xytext=(53.0, 40.2),
+            va="center", ha="left", fontsize=5.8, fontweight="bold", color=PALETTE["vermillion"],
+            arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
+        )
+        ax2.annotate(
+            f"V0: {prc_v0:.2f}%",
+            xy=(50.0, prc_v0), xytext=(53.0, 35.8),
+            va="top", ha="left", fontsize=5.8, color=PALETTE["blue"],
+            arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
+        )
 
         ax1.set_title("(a) Sensor Dropout Robustness: AUROC (%)", fontsize=7.9, fontweight="bold", loc="left")
         ax2.set_title("(b) Sensor Dropout Robustness: AUPRC (%)", fontsize=7.9, fontweight="bold", loc="left")
@@ -959,7 +973,7 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         ax2.set_ylim(34.5, 59.5)
         for ax in (ax1, ax2):
             ax.set_xlabel("Sensors Dropped Without Replacement (%)", fontsize=7.4)
-            ax.set_xlim(-3.5, 67.5)
+            ax.set_xlim(-3.5, 69.5)
             ax.set_xticks(rates)
             ax.set_xticklabels(["0%", "10%", "30%", "50%"], fontsize=7.2)
             ax.grid(True, linestyle="--", alpha=0.35)

@@ -142,6 +142,7 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 - **External calibration columns (`--`)**: External baseline scripts saved test-fold out-of-fold predictions (`*.npz`) without storing validation-split logits, so leakage-free validation-fitted Platt and temperature calibration are reported strictly across internal models.
 - **`block4_pam_bursty` in `supplementary_controls.json`**: Marked `"status": "skipped"`; the Markov bursty-mask helper in `moment_interval_former/data.py` is exercised in CPU `--smoke_test` sanity checks, while all reported PAMAP2 benchmarks evaluate 60% uniform missingness.
 - **`Raindrop_v2` PAM parameter count (`150.0M`)**: Reflects its upstream classifier flattening sequence features across all $T=600$ PAM steps.
+- **Early prototyping entries in `results/main_benchmarks_log.txt`**: That log retains early internal baseline prototyping output lines (`SeFT-Full`, `Raindrop-Full`, etc.) from preliminary runs; none of those prototype lines are used in the manuscript, where all external baseline numbers come verbatim from `results/official_baselines/`.
 - **Online Resource 1 (`Tables S1–S2`)**: Submitted as Electronic Supplementary Material alongside the manuscript.
 
 ## License

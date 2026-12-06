@@ -68,19 +68,19 @@
     \footnotesize Dir.: $\rho^{(c)}_{t,x},\;\Delta\mu_c$
 };
 
-\node[boxB, minimum width=3.95cm, right=1.35cm of b1] (b2) {
+\node[boxB, minimum width=4.35cm, right=1.15cm of b1] (b2) {
     \textbf{Gated Channel Embed}\\[2.5pt]
     \footnotesize $z_c^{(0)} = (\text{GELU}(\text{LN}(W_m u_c + b_m))+e_c)$\\[1pt]
     \footnotesize $\odot\;\varphi(W_g u_c + b_g)$
 };
 
-\node[boxB, minimum width=3.65cm, right=0.62cm of b2] (b3) {
+\node[boxB, minimum width=3.65cm, right=0.55cm of b2] (b3) {
     \textbf{1-Layer ChanTransLayer + LN}\\[2.5pt]
     \footnotesize Pre-Norm MHSA + FFN ($\text{ff}=96$)\\[1pt]
     \footnotesize $d_c=48,\;4\text{ heads},\;O(C^2)$
 };
 
-\node[boxB, minimum width=3.15cm, right=0.62cm of b3] (b4) {
+\node[boxB, minimum width=3.15cm, right=0.55cm of b3] (b4) {
     \textbf{Dual Readout}\\[2.5pt]
     \footnotesize $h_{\text{attn}}=\sum_c \alpha_c Z_c$\\[2pt]
     \footnotesize $h_{\text{mean}}=\text{Mean}_{n_c>0}(Z_c)$
@@ -93,8 +93,8 @@
     \footnotesize $+\,b_{\text{val}} + \text{TE}(t_i)\big)$
 };
 
-\node[boxA, minimum width=3.95cm] (a2) at ($(a1 -| b2)$) {
-    \textbf{2-Layer Pre-Norm Transformer}\\[2.5pt]
+\node[boxA, minimum width=4.35cm] (a2) at ($(a1 -| b2)$) {
+    \textbf{2-Layer Pre-Norm Transformer + LN}\\[2.5pt]
     \footnotesize $d=64,\;4\text{ heads},\;\text{ff}=128$\\[1pt]
     \footnotesize $\text{pad mask }\neg v,\;O(T^2)$
 };
