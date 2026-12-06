@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Wave 2B: Official Hi-Patch on Record-Disjoint P19 (5-Fold CV, Dual T4 Parallel).
+"""Official Hi-Patch on Record-Disjoint P19 (5-Fold CV, Dual T4 Parallel).
 
 Runs qianlima-lab/Hi-Patch (Hi_Patch, static=True, d_static=6) on the exact same
 Record-Disjoint P19 5-Fold splits (N=39,088, T=60, C=34, D_s=6, seeds 43..47)
-as Wave 2A (SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2).
+as the other P19 official baselines (SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2).
 """
 
 import glob
@@ -28,8 +28,8 @@ from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_hipatch_f123_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_p19_hipatch_f123_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
@@ -178,15 +178,15 @@ def inject_torch_scatter_shim():
 
 def resolve_p19_csv():
     for p in (
-        "/kaggle/input/prediction-of-sepsis/Dataset.csv",
-        "/kaggle/input/datasets/salikhussaini49/prediction-of-sepsis/Dataset.csv",
+        os.path.join(DATA_ROOT, "p19", "Dataset.csv"),
+        os.path.join(DATA_ROOT, "Dataset.csv"),
     ):
         if os.path.exists(p):
             return p
-    hits = glob.glob("/kaggle/input/**/Dataset.csv", recursive=True)
+    hits = sorted(glob.glob(os.path.join(DATA_ROOT, "**", "Dataset.csv"), recursive=True))
     if hits:
         return hits[0]
-    raise FileNotFoundError("Could not find P19 Dataset.csv under /kaggle/input")
+    raise FileNotFoundError(f"Could not find P19 Dataset.csv under {DATA_ROOT}")
 
 
 def build_p19_cache():
@@ -441,7 +441,7 @@ def main():
     gpu_names = [torch.cuda.get_device_name(i) for i in range(n_gpus)]
     pkgs = ensure_packages()
     sha = clone_repo("https://github.com/qianlima-lab/Hi-Patch.git", os.path.join(REPO_ROOT, "Hi-Patch"))
-    print(f"[*] Wave 2B: Official Hi-Patch P19 | GPUs={n_gpus} {gpu_names} | Hi-Patch SHA={sha} | pkgs={pkgs}", flush=True)
+    print(f"[*] Official Hi-Patch P19 | GPUs={n_gpus} {gpu_names} | Hi-Patch SHA={sha} | pkgs={pkgs}", flush=True)
 
     # Prebuild P19 cache + B=4 and B=1 smoke forward/backward check
     tr1, _, _, di1, ds1 = load_p19_disjoint(1)
@@ -527,7 +527,7 @@ def main():
     if "Hi-Patch-Official" in models_summary:
         s = models_summary["Hi-Patch-Official"]
         print(
-            f"\n--> [Wave 2B Hi-Patch-Official | P19] folds={s['n_folds']}/5 | "
+            f"\n--> [Hi-Patch-Official | P19] folds={s['n_folds']}/5 | "
             f"AUROC={s['m1']:.2f}±{s['s1']:.2f} | AUPRC={s['m2']:.2f}±{s['s2']:.2f} | "
             f"{s['sec_per_fold']:.1f}s/fold | total={elapsed_min():.1f}m",
             flush=True,

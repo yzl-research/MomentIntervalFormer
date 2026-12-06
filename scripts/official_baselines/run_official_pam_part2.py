@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Wave 3B: Official Hi-Patch on PAM-NoOverlap (5-Fold) & PAM-LOSO (8-Fold), Dual T4.
+"""Official Hi-Patch on PAM-NoOverlap (5-Fold) & PAM-LOSO (8-Fold), Dual T4.
 
 Runs qianlima-lab/Hi-Patch (Hi_Patch, static=False, d_static=0, n_classes=8) with
-upstream B=1 squeeze bugfix (x.squeeze(2)) on exact same PAMAP2 splits as Wave 3A.
+upstream B=1 squeeze bugfix (x.squeeze(2)) on exact same PAMAP2 splits as other baselines.
 """
 
 import gc
@@ -30,8 +30,8 @@ from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_hipatch_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_pam_hipatch_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
@@ -194,13 +194,13 @@ def inject_torch_scatter_shim():
 
 
 def resolve_pam_dir():
-    for d in ("/kaggle/input/pamap2", "/kaggle/input/datasets/phamson/pamap2"):
+    for d in (os.path.join(DATA_ROOT, "pamap2"), DATA_ROOT):
         if os.path.isdir(d) and glob.glob(os.path.join(d, "*.dat")):
             return d
-    hits = sorted(glob.glob("/kaggle/input/**/*.dat", recursive=True))
+    hits = sorted(glob.glob(os.path.join(DATA_ROOT, "**", "*.dat"), recursive=True))
     if hits:
         return os.path.dirname(hits[0])
-    raise FileNotFoundError("Could not locate PAMAP2 .dat files under /kaggle/input")
+    raise FileNotFoundError(f"Could not locate PAMAP2 .dat files under {DATA_ROOT}")
 
 
 def build_pam_nooverlap():
@@ -459,7 +459,7 @@ def main():
     gpu_names = [torch.cuda.get_device_name(i) for i in range(n_gpus)]
     pkgs = ensure_packages()
     sha = clone_repo("https://github.com/qianlima-lab/Hi-Patch.git", os.path.join(REPO_ROOT, "Hi-Patch"))
-    print(f"[*] Wave 3B: Official Hi-Patch PAM | GPUs={n_gpus} {gpu_names} | Hi-Patch SHA={sha} | pkgs={pkgs}", flush=True)
+    print(f"[*] Official Hi-Patch PAM | GPUs={n_gpus} {gpu_names} | Hi-Patch SHA={sha} | pkgs={pkgs}", flush=True)
 
     tr1, _, _, di1, _ = load_pam_split("PAM-NoOverlap", 1)
     dev0 = torch.device("cuda:0" if n_gpus > 0 else "cpu")
@@ -554,7 +554,7 @@ def main():
     for ds_n, dd in ds_summary.items():
         s = dd["Hi-Patch-Official"]
         print(
-            f"--> [Wave 3B Hi-Patch | {ds_n}] folds={s['n_folds']} | "
+            f"--> [Hi-Patch | {ds_n}] folds={s['n_folds']} | "
             f"Acc={s['m1']:.2f}±{s['s1']:.2f} | MacroF1={s['m2']:.2f}±{s['s2']:.2f} | {s['sec_per_fold']:.1f}s/fold",
             flush=True,
         )

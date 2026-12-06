@@ -4,11 +4,12 @@ directly from ./results/ logs without external workspace dependencies.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
 import json
 import pathlib
 import re
-from typing import Any, Iterator
+import shutil
+import subprocess
+from typing import Any
 
 import matplotlib
 matplotlib.use("Agg")
@@ -28,6 +29,7 @@ OKABE_ITO = {
 }
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
 RESULTS_DIR = REPO_ROOT / "results"
 OUT_DIR = REPO_ROOT / "figures_reproduced"
 MAIN_LOG = RESULTS_DIR / "main_benchmarks_log.txt"
@@ -44,42 +46,34 @@ OFF_PAM_P1_JSON = OFF_DIR / "official_pam_part1_results.json"
 OFF_PAM_P2_JSON = OFF_DIR / "official_pam_hipatch_results.json"
 CAL_JSON = RESULTS_DIR / "calibration_and_unified_controls.json"
 
-
-@contextmanager
-def style_context(*args: Any, **kwargs: Any) -> Iterator[None]:
-    rc = {
-        "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "DejaVu Sans", "Liberation Sans"],
-        "pdf.fonttype": 42,
-        "ps.fonttype": 42,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.linewidth": 0.8,
-        "xtick.major.width": 0.8,
-        "ytick.major.width": 0.8,
-    }
-    with plt.rc_context(rc):
-        yield
+PAPER_RC = {
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "DejaVu Sans", "Liberation Sans"],
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.linewidth": 0.8,
+    "xtick.major.width": 0.8,
+    "ytick.major.width": 0.8,
+}
 
 
-def export_figure(
+def save_figure(
     fig: plt.Figure,
     base_path: pathlib.Path,
-    formats: list[str] | tuple[str, ...] = ("pdf", "png"),
+    formats: tuple[str, ...] = ("pdf", "eps", "png"),
     dpi: int = 600,
-    mkdir: bool = True,
-    **kwargs: Any,
 ) -> dict[str, Any]:
-    if mkdir:
-        base_path.parent.mkdir(parents=True, exist_ok=True)
+    """Save a Matplotlib figure in vector (PDF, EPS) and 600 DPI PNG formats."""
+    base_path.parent.mkdir(parents=True, exist_ok=True)
     outputs = []
     for fmt in formats:
-        if fmt == "eps":
-            continue
         out_p = base_path.with_suffix(f".{fmt}")
         fig.savefig(out_p, format=fmt, dpi=dpi, facecolor="white")
         outputs.append({"path": str(out_p), "format": fmt})
     return {"base_path": str(base_path), "outputs": outputs}
+
 
 # Native two-column MBEC \textwidth = 210mm - 32mm = 178mm = 7.0079 in
 FIG_WIDTH_IN = 7.00
@@ -245,7 +239,40 @@ def _arrow(
 
 
 def build_fig1_architecture() -> list[dict[str, Any]]:
-    with style_context("default", palette_name="okabe_ito_on_white"):
+    """Build Fig. 1 from TikZ (fig1_architecture.tex) when pdflatex is available, else Matplotlib fallback."""
+    tex_src = SCRIPTS_DIR / "fig1_architecture.tex"
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    pdflatex = shutil.which("pdflatex")
+    if pdflatex and tex_src.exists():
+        shutil.copy2(tex_src, OUT_DIR / "fig1_architecture.tex")
+        subprocess.run(
+            [pdflatex, "-interaction=nonstopmode", "fig1_architecture.tex"],
+            cwd=str(OUT_DIR),
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        pdf_path = OUT_DIR / "fig1_architecture.pdf"
+        outputs = [{"path": str(pdf_path), "format": "pdf"}]
+        pdftops = shutil.which("pdftops")
+        pdftoppm = shutil.which("pdftoppm")
+        if pdftops:
+            eps_path = OUT_DIR / "fig1_architecture.eps"
+            subprocess.run([pdftops, "-eps", str(pdf_path), str(eps_path)], check=True)
+            outputs.append({"path": str(eps_path), "format": "eps"})
+        if pdftoppm:
+            subprocess.run(
+                [pdftoppm, "-png", "-r", "600", "-singlefile", str(pdf_path), str(OUT_DIR / "fig1_architecture")],
+                check=True,
+            )
+            outputs.append({"path": str(OUT_DIR / "fig1_architecture.png"), "format": "png"})
+        for ext in (".aux", ".log", ".tex"):
+            aux = OUT_DIR / f"fig1_architecture{ext}"
+            if aux.exists():
+                aux.unlink()
+        return [{"base_path": str(OUT_DIR / "fig1_architecture"), "outputs": outputs}]
+
+    with plt.rc_context(PAPER_RC):
         fig, ax = plt.subplots(figsize=(FIG_WIDTH_IN, 3.05), layout="constrained")
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)
@@ -542,23 +569,7 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
 
         _arrow(ax, 0.889, 0.350, 0.889, 0.260, purple)
 
-        rep = export_figure(
-            fig,
-            OUT_DIR / "fig1_architecture",
-            formats=["pdf", "eps", "png"],
-            dpi=600,
-            bbox_inches=None,
-            font_mode="truetype",
-            overwrite=True,
-            mkdir=True,
-            provenance={
-                "raw_data": "run_main_benchmarks.py (MomentIntervalFormer architecture)",
-                "transformations": ["Programmatic vector block diagram aligned with Eqs. (1)-(7) and Algorithm 1"],
-                "uncertainty": "n/a (architecture schematic)",
-                "missing_data": "Optional pathways (+5-D extension, static covariates s) shown with dashed borders",
-            },
-            write_manifest=True,
-        )
+        rep = save_figure(fig, OUT_DIR / "fig1_architecture", formats=("pdf", "eps", "png"), dpi=600)
         plt.close(fig)
         return [rep]
 
@@ -638,7 +649,7 @@ def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, A
 
 
 def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> list[dict[str, Any]]:
-    with style_context("default", palette_name="okabe_ito_on_white"):
+    with plt.rc_context(PAPER_RC):
         fig, axes = plt.subplots(2, 2, figsize=(FIG_WIDTH_IN, 5.05), layout="constrained")
 
         models = ["V0", "SeFT", "mTAND", "Raindrop_v2", "Warpformer", "Hi-Patch", "Ours-9D", "Ours-14D"]
@@ -711,9 +722,10 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
 
         ax_t = axes[1, 1]
         cohort_specs = [
-            ("P12-Disjoint", "P12 (5F)", "o", 0.20, OKABE_ITO["sky_blue"]),
-            ("P19-Disjoint", "P19 (5F)", "^", 0.00, OKABE_ITO["orange"]),
-            ("PAM-LOSO", "PAM-LOSO (8F)", "s", -0.20, OKABE_ITO["reddish_purple"]),
+            ("P12-Disjoint", "P12 (5F)", "o", 0.21, OKABE_ITO["sky_blue"]),
+            ("P19-Disjoint", "P19 (5F)", "^", 0.07, OKABE_ITO["orange"]),
+            ("PAM-NoOverlap", "PAM-5F", "D", -0.07, OKABE_ITO["bluish_green"]),
+            ("PAM-LOSO", "LOSO (8F)", "s", -0.21, OKABE_ITO["reddish_purple"]),
         ]
         for yi, mk in zip(y, models):
             row_times = []
@@ -721,7 +733,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
                 t_s = float(official[ds_key][mk]["sec_per_fold"])
                 row_times.append(t_s)
                 ax_t.scatter(
-                    t_s, yi + yoff, marker=m_sym, s=26 if mk.startswith("Ours") else 22,
+                    t_s, yi + yoff, marker=m_sym, s=24 if mk.startswith("Ours") else 20,
                     color=col, edgecolors="#111827", linewidths=0.45, zorder=3,
                 )
             ax_t.plot([min(row_times), max(row_times)], [yi, yi], color="#CBD5E1", lw=1.0, zorder=1)
@@ -742,17 +754,17 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
         ax_t.set_title("(d) Computational Cost (T4 GPU s/fold)", fontsize=7.5, fontweight="bold", loc="left")
         ax_t.grid(axis="x", which="major", linestyle="--", alpha=0.35)
         t_handles = [
-            plt.Line2D([0], [0], marker=m_sym, color="none", mfc=col, mec="#111827", mew=0.45, markersize=4.8, label=lbl)
+            plt.Line2D([0], [0], marker=m_sym, color="none", mfc=col, mec="#111827", mew=0.45, markersize=4.6, label=lbl)
             for _, lbl, m_sym, _, col in cohort_specs
         ]
         ax_t.legend(
-            handles=t_handles, loc="upper right", ncol=1, fontsize=5.5,
+            handles=t_handles, loc="upper right", ncol=1, fontsize=5.2,
             frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", borderpad=0.25, handletextpad=0.25,
         )
         ax_t.text(
             0.02, 0.03,
-            "Speedups vs. Ours-9D:\nP12: 2.6x–46.9x | P19: 3.5x–52.3x\nPAM-LOSO: 2.4x–142.8x",
-            transform=ax_t.transAxes, ha="left", va="bottom", fontsize=5.4, color="#1F2937",
+            "Speedups vs. Ours-9D:\nP12: 2.6x–46.9x | P19: 3.5x–52.3x\nPAM-5F: 2.3x–135.8x | LOSO: 2.4x–142.8x",
+            transform=ax_t.transAxes, ha="left", va="bottom", fontsize=5.2, color="#1F2937",
             bbox=dict(boxstyle="round,pad=0.18", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
         )
 
@@ -763,23 +775,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
         ]
         fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False, fontsize=7.0)
 
-        rep = export_figure(
-            fig,
-            OUT_DIR / "fig2_benchmark_comparison",
-            formats=["pdf", "png"],
-            dpi=600,
-            bbox_inches=None,
-            font_mode="truetype",
-            overwrite=True,
-            mkdir=True,
-            provenance={
-                "raw_data": "p12_disjoint_and_pam_checks.json; main_benchmarks_log.txt; 7 official_*.json files (P12, P19, PAM-NoOverlap, PAM-LOSO)",
-                "transformations": ["5-fold sample mean +/- ddof=1 SD; log-scale GPU s/fold across P12/P19/PAM-LOSO"],
-                "uncertainty": "Error bars show sample SD (ddof=1, n=5)",
-                "missing_data": "none",
-            },
-            write_manifest=True,
-        )
+        rep = save_figure(fig, OUT_DIR / "fig2_benchmark_comparison", formats=("pdf", "eps", "png"), dpi=600)
         plt.close(fig)
         return [rep]
 
@@ -794,7 +790,7 @@ def build_fig3_ablation(
     mlp_off = mlp_base_res["official_p12_mlp_9d"]
     b1 = cal_res["part_b"]["P12-Disjoint"]
 
-    with style_context("default", palette_name="okabe_ito_on_white"):
+    with plt.rc_context(PAPER_RC):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_WIDTH_IN, 2.72), layout="constrained")
         ylim = (43.5, 63.8)
 
@@ -827,21 +823,22 @@ def build_fig3_ablation(
             bbox=dict(boxstyle="square,pad=0.16", facecolor="white", edgecolor="none", alpha=1.0), zorder=6,
         )
         sem_handles = [
-            plt.Line2D([0], [0], marker="o", color=OKABE_ITO["blue"], linestyle="none", markersize=4.5, label="Timing only"),
-            plt.Line2D([0], [0], marker="s", color=OKABE_ITO["bluish_green"], linestyle="none", markersize=4.5, label="Value/Density"),
-            plt.Line2D([0], [0], marker="^", color=OKABE_ITO["sky_blue"], linestyle="none", markersize=4.5, label="9D–14D Mask"),
-            plt.Line2D([0], [0], marker="D", color=OKABE_ITO["vermillion"], linestyle="none", markersize=4.5, label="Ours-9D"),
+            plt.Line2D([0], [0], marker="o", color=OKABE_ITO["blue"], linestyle="none", markersize=4.4, label="Density / Timing"),
+            plt.Line2D([0], [0], marker="s", color=OKABE_ITO["bluish_green"], linestyle="none", markersize=4.4, label="Value moments"),
+            plt.Line2D([0], [0], marker="^", color=OKABE_ITO["sky_blue"], linestyle="none", markersize=4.4, label="9D–12D Mask"),
+            plt.Line2D([0], [0], marker="v", color=OKABE_ITO["orange"], linestyle="none", markersize=4.4, label="14D Mask (+Dir)"),
+            plt.Line2D([0], [0], marker="D", color=OKABE_ITO["vermillion"], linestyle="none", markersize=4.4, label="Ours-9D"),
         ]
         ax1.legend(
             handles=sem_handles,
             loc="upper left",
             ncol=2,
-            fontsize=5.5,
+            fontsize=5.2,
             frameon=True,
             facecolor="#F8FAFC",
             edgecolor="#CBD5E1",
-            borderpad=0.28,
-            columnspacing=0.8,
+            borderpad=0.26,
+            columnspacing=0.7,
             handletextpad=0.25,
         )
 
@@ -853,23 +850,23 @@ def build_fig3_ablation(
         ax1.set_title("(a) 14-D Semantic Subsets (Official 5-Split)", fontsize=7.8, fontweight="bold", loc="left")
         ax1.grid(axis="y", linestyle="--", alpha=0.35)
 
-        # Panel (b): 2x2 Record-Disjoint Norm Grid + Official-Split Component Variants (3-color semantic scheme)
+        # Panel (b): 2x2 Record-Disjoint Norm Grid + Official-Split Component Variants
         ctrl_blue = OKABE_ITO["blue"]
+        grid_sky = OKABE_ITO["sky_blue"]
         b_items = [
             # Unified per-epoch clipped 2x2 grid
-            ("PreNorm (Disj.)", b1["PreNorm-NoInputLN"]["m2"], b1["PreNorm-NoInputLN"]["m2_std"], ctrl_blue, "o"),
-            ("PreNorm+InLN (Disj.)", b1["PreNorm-InputLN"]["m2"], b1["PreNorm-InputLN"]["m2_std"], ctrl_blue, "o"),
-            ("PostNorm (Disj.)", b1["PostNorm-NoInputLN"]["m2"], b1["PostNorm-NoInputLN"]["m2_std"], OKABE_ITO["bluish_green"], "s"),
-            ("PostNorm+InLN (Disj.)", b1["PostNorm-InputLN"]["m2"], b1["PostNorm-InputLN"]["m2_std"], ctrl_blue, "^"),
+            ("PreNorm (Disj.)", b1["PreNorm-NoInputLN"]["m2"], b1["PreNorm-NoInputLN"]["m2_std"], grid_sky, "s"),
+            ("PreNorm+InLN (Disj.)", b1["PreNorm-InputLN"]["m2"], b1["PreNorm-InputLN"]["m2_std"], grid_sky, "s"),
+            ("PostNorm (Disj.)", b1["PostNorm-NoInputLN"]["m2"], b1["PostNorm-NoInputLN"]["m2_std"], grid_sky, "s"),
+            ("PostNorm+InLN (Disj.)", b1["PostNorm-InputLN"]["m2"], b1["PostNorm-InputLN"]["m2_std"], grid_sky, "s"),
             # Official 5-split controlled ablations
             ("V0 (Branch A)", p12_main[("V0", "P12")]["m2"], p12_main[("V0", "P12")]["s2"], "#64748B", "o"),
-            ("9D-MLP-NoGate", mlp_off["Moment-MLP-9D-NoGate"]["m2"], mlp_off["Moment-MLP-9D-NoGate"]["s2"], ctrl_blue, "o"),
-            ("9D-MLP-Gated", mlp_off["Moment-MLP-9D-Gated"]["m2"], mlp_off["Moment-MLP-9D-Gated"]["s2"], ctrl_blue, "s"),
+            ("9D-MLP-NoGate", mlp_off["Moment-MLP-9D-NoGate"]["m2"], mlp_off["Moment-MLP-9D-NoGate"]["s2"], ctrl_blue, "^"),
+            ("9D-MLP-Gated", mlp_off["Moment-MLP-9D-Gated"]["m2"], mlp_off["Moment-MLP-9D-Gated"]["s2"], ctrl_blue, "^"),
             ("14D-MLP-NoGate", main_res["drop"][(0, "Moment-MLP-NoGate")]["prc_m"], main_res["drop"][(0, "Moment-MLP-NoGate")]["prc_s"], ctrl_blue, "^"),
-            ("14D-MLP-Gated", main_res["drop"][(0, "Moment-MLP-Gated")]["prc_m"], main_res["drop"][(0, "Moment-MLP-Gated")]["prc_s"], ctrl_blue, "v"),
+            ("14D-MLP-Gated", main_res["drop"][(0, "Moment-MLP-Gated")]["prc_m"], main_res["drop"][(0, "Moment-MLP-Gated")]["prc_s"], ctrl_blue, "^"),
             ("Ours-9D (Default)", p12_main[("Ours-9D", "P12")]["m2"], p12_main[("Ours-9D", "P12")]["s2"], OKABE_ITO["vermillion"], "D"),
         ]
-        # Shift right block slightly to make separation unmistakable
         x2 = np.array([0, 1, 2, 3, 4.4, 5.4, 6.4, 7.4, 8.4, 9.4])
         ax2.axvspan(-0.75, 3.7, facecolor="#F8FAFC", edgecolor="none", zorder=0)
         ax2.hlines(50.22, 3.7, 10.15, colors="#64748B", linestyles="--", linewidths=0.9, zorder=1)
@@ -881,38 +878,37 @@ def build_fig3_ablation(
         for xi, (lbl, mu, sd, col, mk) in zip(x2, b_items):
             ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.2, capsize=2.5, markersize=4.8, zorder=3)
             ax2.text(xi, mu + sd + 0.35, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.0,
-                     fontweight="bold" if "Default" in lbl or "†" in lbl else "normal")
+                     fontweight="bold" if "Default" in lbl else "normal")
 
         ax2.axvline(3.7, color="#64748B", linestyle=":", linewidth=0.95, zorder=2)
         ax2.set_xlim(-0.75, 10.15)
         ax2.text(1.5, 63.1, "Disjoint 2$\\times$2 Norm Grid\n(PreNorm InLN: $p_t=0.89$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
         ax2.text(6.9, 63.1, "Official 5-Split Components\n(9D-MLP-Gated vs. 9D: $p_t=0.0058$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
+        b_handles = [
+            plt.Line2D([0], [0], marker="s", color=grid_sky, linestyle="none", markersize=4.3, label="Disjoint 2$\\times$2 Norm"),
+            plt.Line2D([0], [0], marker="o", color="#64748B", linestyle="none", markersize=4.3, label="V0 (Branch A)"),
+            plt.Line2D([0], [0], marker="^", color=ctrl_blue, linestyle="none", markersize=4.4, label="Moment-MLP"),
+            plt.Line2D([0], [0], marker="D", color=OKABE_ITO["vermillion"], linestyle="none", markersize=4.4, label="Ours-9D"),
+        ]
+        ax2.legend(
+            handles=b_handles,
+            loc="lower left",
+            ncol=2,
+            fontsize=5.1,
+            frameon=True,
+            facecolor="white",
+            edgecolor="#CBD5E1",
+            borderpad=0.25,
+            columnspacing=0.65,
+            handletextpad=0.22,
+        )
         ax2.set_xticks(x2)
         ax2.set_xticklabels([x[0] for x in b_items], rotation=32, ha="right", fontsize=6.5)
         ax2.set_ylim(ylim)
         ax2.set_title("(b) Normalization Grid & Architectural Components", fontsize=7.8, fontweight="bold", loc="left")
         ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
-        rep = export_figure(
-            fig,
-            OUT_DIR / "fig3_p12_ablation",
-            formats=["pdf", "eps", "png"],
-            dpi=600,
-            bbox_inches=None,
-            font_mode="truetype",
-            overwrite=True,
-            mkdir=True,
-            provenance={
-                "raw_data": "main_benchmarks_log.txt; supplementary_controls.json (block1_norm_2x2); p12_disjoint_baselines_and_mlp.json",
-                "transformations": [
-                    "Added matched 9-D Moment-MLP-NoGate and Moment-MLP-Gated alongside 14-D MLPs and 2x2 Norm Grid",
-                    "Unified shared y-axis [43.5, 63.8] across panels (a) and (b)",
-                ],
-                "uncertainty": "Mean +/- 1 sample SD (ddof=1, n=5)",
-                "missing_data": "none",
-            },
-            write_manifest=True,
-        )
+        rep = save_figure(fig, OUT_DIR / "fig3_p12_ablation", formats=("pdf", "eps", "png"), dpi=600)
         plt.close(fig)
         return [rep]
 
@@ -929,7 +925,7 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         ("Ours-9D", "Ours-9D (Default)", OKABE_ITO["vermillion"], "-", "D", "main"),
     ]
 
-    with style_context("default", palette_name="okabe_ito_on_white"):
+    with plt.rc_context(PAPER_RC):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_WIDTH_IN, 2.55), layout="constrained")
         end_vals: dict[str, tuple[float, float]] = {}
         for mkey, lbl, col, ls, mk, src in series:
@@ -994,23 +990,7 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         fig.legend(handles, labels, loc="outside upper center", ncol=4, frameon=False,
                    fontsize=6.7, columnspacing=1.2, handletextpad=0.45)
 
-        rep = export_figure(
-            fig,
-            OUT_DIR / "fig4_dropout_robustness",
-            formats=["pdf", "eps", "png"],
-            dpi=600,
-            bbox_inches=None,
-            font_mode="truetype",
-            overwrite=True,
-            mkdir=True,
-            provenance={
-                "raw_data": "main_benchmarks_log.txt; p12_disjoint_baselines_and_mlp.json (P12 official 5-split without-replacement dropout, seed=100+sp)",
-                "transformations": ["Four representative Table 3 curves with +/-1 SD shaded bands on Ours-9D and V0 for visual clarity"],
-                "uncertainty": "Shaded bands show sample SD (ddof=1, n=5) for Ours-9D and V0",
-                "missing_data": "none",
-            },
-            write_manifest=True,
-        )
+        rep = save_figure(fig, OUT_DIR / "fig4_dropout_robustness", formats=("pdf", "eps", "png"), dpi=600)
         plt.close(fig)
         return [rep]
 
@@ -1028,7 +1008,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ("Ours-14D", "Ours-14D"),
     ]
     top_chans = supp_res["blocks"]["block5_occlusion_5fold"]["top12_channels"][:10]
-    with style_context("default", palette_name="okabe_ito_on_white"):
+    with plt.rc_context(PAPER_RC):
         fig = plt.figure(figsize=(FIG_WIDTH_IN, 3.62), layout="constrained")
         gs = fig.add_gridspec(2, 2, width_ratios=[1.10, 1.0], height_ratios=[1.15, 3.6], wspace=0.06, hspace=0.14)
 
@@ -1135,26 +1115,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_rest.legend(h_leg, l_leg, loc="lower right", ncol=1, fontsize=5.4, frameon=True,
                        facecolor="white", edgecolor="#CBD5E1", borderpad=0.28, handletextpad=0.32)
 
-        rep = export_figure(
-            fig,
-            OUT_DIR / "fig5_loso_and_occlusion",
-            formats=["pdf", "eps", "png"],
-            dpi=600,
-            bbox_inches=None,
-            font_mode="truetype",
-            overwrite=True,
-            mkdir=True,
-            provenance={
-                "raw_data": "main_benchmarks_log.txt (PAM-LOSO raw1 arrays); supplementary_controls.json (block5_occlusion_5fold)",
-                "transformations": [
-                    "Panel (a) plots all 8 per-subject test accuracies plus Mean +/- ddof=1 SD",
-                    "Panel (b) plots 5-fold record-disjoint missingness-aware vs value-only occlusion Mean +/- SD across top 10 channels (GCS on separate scale)",
-                ],
-                "uncertainty": "Sample SD (ddof=1, n=8 subjects in a; n=5 folds in b)",
-                "missing_data": "none",
-            },
-            write_manifest=True,
-        )
+        rep = save_figure(fig, OUT_DIR / "fig5_loso_and_occlusion", formats=("pdf", "eps", "png"), dpi=600)
         plt.close(fig)
         return [rep]
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Supplementary record-disjoint P12 and bursty-mask PAM controls (Appendix B, Table B2)."""
+"""Supplementary record-disjoint P12 and bursty-mask PAM controls."""
 
 import argparse
 import math

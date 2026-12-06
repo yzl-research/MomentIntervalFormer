@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Official GitHub Remaining Baselines Verification on Kaggle GPU (Record-Disjoint P12 5-Fold CV).
+"""Official Remaining Baselines Verification (Record-Disjoint P12 5-Fold CV).
 
 Runs the verbatim official model classes from:
   1. Alrash/TimeCHEAT                       (AAAI 2025, BackBone)
@@ -8,7 +8,7 @@ Runs the verbatim official model classes from:
 
 Evaluates on the exact same 5-fold record-disjoint PhysioNet 2012 protocol
 (N=11,988, zero overlap, fold-internal train-only standardization, seeds 43..47)
-as MomentIntervalFormer, verifies Check 0 Fold-1 parity for Ours-9D, saves
+as MomentIntervalFormer, verifies Fold-1 reference parity for Ours-9D, saves
 incremental JSON after every fold, and computes paired comparisons against
 both Ours-9D and our compact re-implementations / adaptations.
 """
@@ -36,8 +36,8 @@ from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
 MAX_TOTAL_MIN = 300.0
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_remaining_results.json")
 OOF_PT_PATH = os.path.join(OUT_DIR, "official_remaining_pytorch_oof.npz")
 OOF_SEFT_PATH = os.path.join(OUT_DIR, "official_remaining_seft_oof.npz")
@@ -236,7 +236,7 @@ def load_p12_disjoint(split_idx_1based):
 
 
 # ---------------------------------------------------------------------------
-# Ours-9D Definition (Check 0 Fold-1 Parity Verification)
+# Ours-9D Definition (Fold-1 Parity Verification)
 # ---------------------------------------------------------------------------
 
 
@@ -333,7 +333,7 @@ class MomentIntervalFormer9D(nn.Module):
         return self.head(torch.cat(feats, dim=-1)).squeeze(-1)
 
 
-def run_check0_ours9d(device):
+def run_ours9d_parity(device):
     tr, va, te, di, ds = load_p12_disjoint(1)
     seed_everything(43)
     mdl = MomentIntervalFormer9D(di, ds).to(device)
@@ -777,8 +777,8 @@ os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
 os.environ.setdefault("TF_FORCE_GPU_ALLOW_GROWTH", "true")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
-_OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-_WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(_OUT_DIR, ".cache"))
+_OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+_WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(_OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(_OUT_DIR, "official_remaining_results.json")
 OOF_SEFT_PATH = os.path.join(_OUT_DIR, "official_remaining_seft_oof.npz")
 SEFT_ROOT = os.path.join(os.environ.get("IMTS_REPO_ROOT") or os.path.join(_WORK_DIR, "official_repos"), "SeFT")
@@ -1104,7 +1104,7 @@ def main():
         "packages": pkg_versions,
         "repo_shas": repo_shas,
         "references": {"Ours-9D": OURS9D_DISJOINT_REF, "compact_baselines": COMPACT_REFS},
-        "check0_parity_fold1": {},
+        "reference_parity_fold1": {},
         "folds_in_progress": {},
         "models": {},
         "errors": {},
@@ -1112,10 +1112,10 @@ def main():
     save_summary(summary)
     oof_dict = {}
 
-    # Check 0: Exact Fold-1 parity check on Ours-9D
-    print("\n=== Check 0: Fold-1 Disjoint P12 Parity Check (Ours-9D) ===", flush=True)
-    chk0 = run_check0_ours9d(dev)
-    summary["check0_parity_fold1"] = chk0
+    # Exact Fold-1 parity check on Ours-9D
+    print("\n=== Fold-1 Disjoint P12 Parity Check (Ours-9D) ===", flush=True)
+    chk0 = run_ours9d_parity(dev)
+    summary["reference_parity_fold1"] = chk0
     save_summary(summary)
     print(
         f"  [Parity F1 | Ours-9D] AUROC={chk0['auroc']:.4f} (ref {chk0['ref_auroc']}, diff {chk0['diff_auroc']:+.4f}) | "

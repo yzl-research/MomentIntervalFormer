@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Official GitHub SeFT (BorgwardtLab/Set_Functions_for_Time_Series) Verification on Kaggle GPU.
+"""Official SeFT (BorgwardtLab/Set_Functions_for_Time_Series) Verification.
 
 Runs verbatim DeepSetAttentionModel across all 5 Record-Disjoint PhysioNet 2012 folds
 (N=11,988, zero overlap, fold-internal train-only standardization, seeds 43..47).
-Check 0 (Ours-9D Fold-1 parity) executes in an isolated PyTorch child process before
+Ours-9D Fold-1 parity executes in an isolated PyTorch child process before
 importing TensorFlow so PyTorch and TF never contend for GPU VRAM.
 """
 
@@ -27,8 +27,8 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
 T_START = time.time()
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_seft_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
@@ -147,7 +147,7 @@ def load_p12_disjoint(split_idx_1based):
     )
 
 
-CHECK0_CHILD_CODE = r'''# -*- coding: utf-8 -*-
+PARITY_CHILD_CODE = r'''# -*- coding: utf-8 -*-
 import json, math, os, time
 import numpy as np
 import torch
@@ -156,7 +156,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from torch.utils.data import DataLoader, TensorDataset
 
-d = np.load(os.environ.get("IMTS_CACHE_PATH", "/tmp/imts_data/p12_all_cache.npz"))
+d = np.load(os.environ.get("IMTS_CACHE_PATH", "./data/p12_all_cache.npz"))
 X, M, T, S, y = d["X"], d["M"], d["T"], d["S"], d["y"]
 skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 trainval_idx, ite = list(skf.split(np.zeros(len(y)), y))[0]
@@ -286,21 +286,21 @@ out = {
     "auprc": round(float(t2), 4), "ref_auprc": 51.8854, "diff_auprc": round(float(t2 - 51.8854), 4),
     "sec": round(time.time() - t0, 1),
 }
-with open(os.environ.get("IMTS_CHECK0_JSON", "/tmp/check0_parity.json"), "w", encoding="utf-8") as f:
+with open(os.environ.get("IMTS_PARITY_JSON", "./results/official_baselines/.cache/parity.json"), "w", encoding="utf-8") as f:
     json.dump(out, f)
 '''
 
 
-def run_check0_subprocess():
+def run_parity_subprocess():
     build_p12_disjoint_cache()
     os.makedirs(WORK_DIR, exist_ok=True)
-    p_script = os.path.join(WORK_DIR, "check0_parity_worker.py")
-    chk_json = os.path.join(WORK_DIR, "check0_parity.json")
+    p_script = os.path.join(WORK_DIR, "parity_worker.py")
+    chk_json = os.path.join(WORK_DIR, "parity.json")
     with open(p_script, "w", encoding="utf-8") as f:
-        f.write(CHECK0_CHILD_CODE)
+        f.write(PARITY_CHILD_CODE)
     env = os.environ.copy()
     env["IMTS_CACHE_PATH"] = CACHE_PATH
-    env["IMTS_CHECK0_JSON"] = chk_json
+    env["IMTS_PARITY_JSON"] = chk_json
     subprocess.run([sys.executable, p_script], env=env, check=True)
     with open(chk_json, "r", encoding="utf-8") as f:
         return json.load(f)
@@ -400,19 +400,19 @@ def main():
         "tf_gpus": [],
         "repo_shas": repo_shas,
         "references": {"Ours-9D": OURS9D_DISJOINT_REF, "SeFT-Compact": SEFT_COMPACT_REF},
-        "check0_parity_fold1": {},
+        "reference_parity_fold1": {},
         "folds_in_progress": {},
         "models": {},
         "errors": {},
     }
     save_summary(summary)
 
-    # Check 0 in isolated PyTorch child process
-    print("\n=== Check 0: Fold-1 Disjoint P12 Parity Check (Ours-9D, isolated PyTorch) ===", flush=True)
-    chk0 = run_check0_subprocess()
+    # Fold-1 parity check in isolated PyTorch child process
+    print("\n=== Fold-1 Disjoint P12 Parity Check (Ours-9D, isolated PyTorch) ===", flush=True)
+    chk0 = run_parity_subprocess()
     summary["gpu"] = chk0.pop("gpu", "unknown")
     summary["torch_version"] = chk0.pop("torch_version", "unknown")
-    summary["check0_parity_fold1"] = chk0
+    summary["reference_parity_fold1"] = chk0
     save_summary(summary)
     print(
         f"  [Parity F1 | Ours-9D] AUROC={chk0['auroc']:.4f} (diff {chk0['diff_auroc']:+.4f}) | "

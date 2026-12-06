@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Wave 3A: Golden-Standard Official External Baselines on PAM-NoOverlap (5F) & PAM-LOSO (8F).
+"""Official External Baselines on PAM-NoOverlap (5F) & PAM-LOSO (8F).
 
 Benchmarks 4 native-classification official repositories under strict data, split,
 standardization, and metric parity on PAMAP2 (N = 2,620, T = 600, C = 17, D_s = 0, 8 classes):
@@ -8,7 +8,7 @@ standardization, and metric parity on PAMAP2 (N = 2,620, T = 600, C = 17, D_s = 
   3. imJiawen/Warpformer                        (Hie_Encoder, warp_num=[0, 120, 600], 8-class head)
   4. mims-harvard/Raindrop                      (Raindrop_v2, static=False, d_static=0, n_classes=8)
 
-Also verifies Check 0 Ours-9D exact parity on PAM-NoOverlap Fold 1 and PAM-LOSO Fold 0.
+Also verifies Ours-9D exact parity on PAM-NoOverlap Fold 1 and PAM-LOSO Fold 0.
 """
 
 import argparse
@@ -32,11 +32,11 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
 T_START = time.time()
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_part1_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_pam_part1_oof.npz")
-CHECK0_PATH = os.path.join(WORK_DIR, "pam_check0.json")
+PARITY_PATH = os.path.join(WORK_DIR, "pam_parity.json")
 SHAS_PATH = os.path.join(WORK_DIR, "pam_repo_shas.json")
 SEFT_JSON = os.path.join(OUT_DIR, "pam_seft.json")
 SEFT_OOF = os.path.join(OUT_DIR, "pam_oof_seft.npz")
@@ -228,13 +228,13 @@ def inject_torch_sparse_shim():
 
 
 def resolve_pam_dir():
-    for d in ("/kaggle/input/pamap2", "/kaggle/input/datasets/phamson/pamap2"):
+    for d in (os.path.join(DATA_ROOT, "pamap2"), DATA_ROOT):
         if os.path.isdir(d) and glob.glob(os.path.join(d, "*.dat")):
             return d
-    hits = sorted(glob.glob("/kaggle/input/**/*.dat", recursive=True))
+    hits = sorted(glob.glob(os.path.join(DATA_ROOT, "**", "*.dat"), recursive=True))
     if hits:
         return os.path.dirname(hits[0])
-    raise FileNotFoundError("Could not locate PAMAP2 .dat files under /kaggle/input")
+    raise FileNotFoundError(f"Could not locate PAMAP2 .dat files under {DATA_ROOT}")
 
 
 def build_pam_nooverlap():
@@ -492,11 +492,11 @@ def build_official_raindrop(d_inp, n_classes, max_len, device):
 
 
 # ---------------------------------------------------------------------------
-# Phase A (--phase check0): PAM Cache, Ours-9D Parity & Smoke Checks
+# Phase A (--phase parity): PAM Cache, Ours-9D Parity & Smoke Checks
 # ---------------------------------------------------------------------------
 
 
-def run_phase_check0():
+def run_phase_parity():
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader, TensorDataset
@@ -704,9 +704,9 @@ def run_phase_check0():
         "parity_pam_loso_f0": p_lo,
         "smoke_params": {"mTAND": mt_p, "Warpformer": wf_p, "Raindrop_v2": rd_p},
     }
-    save_json(CHECK0_PATH, out)
+    save_json(PARITY_PATH, out)
     print(
-        f"[*] Check 0 PAM-NoOverlap F1: Acc={p_no['acc']:.4f} (diff={p_no['diff_acc']:+.4f}) | "
+        f"[*] Parity PAM-NoOverlap F1: Acc={p_no['acc']:.4f} (diff={p_no['diff_acc']:+.4f}) | "
         f"PAM-LOSO F0: Acc={p_lo['acc']:.4f} (diff={p_lo['diff_acc']:+.4f}) | Smoke: {out['smoke_params']}",
         flush=True,
     )
@@ -1209,9 +1209,9 @@ def _exec_tasks(gpu_idx, tasks, out_json, oof_npz):
 
 
 def main_driver():
-    print("[*] Wave 3A: Official PAM-NoOverlap (5F) & PAM-LOSO (8F) starting...", flush=True)
-    subprocess.run([sys.executable, __file__, "--phase", "check0"], check=True)
-    with open(CHECK0_PATH, "r", encoding="utf-8") as f:
+    print("[*] Official PAM-NoOverlap (5F) & PAM-LOSO (8F) starting...", flush=True)
+    subprocess.run([sys.executable, __file__, "--phase", "parity"], check=True)
+    with open(PARITY_PATH, "r", encoding="utf-8") as f:
         chk = json.load(f)
     n_gpus = int(chk.get("n_gpus", 0))
 
@@ -1314,7 +1314,7 @@ def main_driver():
         "packages": chk.get("packages", {}),
         "repo_shas": chk.get("repo_shas", {}),
         "references": OURS_PAM_REFS,
-        "check0_parity": {
+        "reference_parity": {
             "PAM-NoOverlap_F1": chk.get("parity_pam_nooverlap_f1"),
             "PAM-LOSO_F0": chk.get("parity_pam_loso_f0"),
             "smoke_params": chk.get("smoke_params"),
@@ -1323,7 +1323,7 @@ def main_driver():
     }
     save_json(SUMMARY_PATH, summary)
 
-    print(f"\n================ WAVE 3A: PAM OFFICIAL SUMMARY ({elapsed_min():.1f}m) ================", flush=True)
+    print(f"\n================ PAM OFFICIAL SUMMARY ({elapsed_min():.1f}m) ================", flush=True)
     for ds_n in ("PAM-NoOverlap", "PAM-LOSO"):
         print(f"--- {ds_n} ---", flush=True)
         for m_n, s in ds_summary[ds_n].items():
@@ -1340,7 +1340,7 @@ def main_driver():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--phase", choices=["driver", "check0", "seft"], default="driver")
+    parser.add_argument("--phase", choices=["driver", "parity", "seft"], default="driver")
     parser.add_argument("--out_dir", type=str, default=None)
     parser.add_argument("--repo_root", type=str, default=None)
     parser.add_argument("--data_root", type=str, default=None)
@@ -1352,7 +1352,7 @@ if __name__ == "__main__":
         os.environ["IMTS_WORK_DIR"] = WORK_DIR
         SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_part1_results.json")
         OOF_PATH = os.path.join(OUT_DIR, "official_pam_part1_oof.npz")
-        CHECK0_PATH = os.path.join(WORK_DIR, "pam_check0.json")
+        PARITY_PATH = os.path.join(WORK_DIR, "pam_parity.json")
         SHAS_PATH = os.path.join(WORK_DIR, "pam_repo_shas.json")
         SEFT_JSON = os.path.join(OUT_DIR, "pam_seft.json")
         SEFT_OOF = os.path.join(OUT_DIR, "pam_oof_seft.npz")
@@ -1365,8 +1365,8 @@ if __name__ == "__main__":
         os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(WORK_DIR, exist_ok=True)
-    if args.phase == "check0":
-        run_phase_check0()
+    if args.phase == "parity":
+        run_phase_parity()
     elif args.phase == "seft":
         run_phase_seft()
     else:

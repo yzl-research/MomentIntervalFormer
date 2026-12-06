@@ -23,7 +23,8 @@ MomentIntervalFormer/
 │   ├── run_supplementary_controls.py           # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
 │   ├── run_branchb_shuffle_and_normte.py       # Isolated Branch-B step permutation & horizon-normalized TE controls
 │   ├── run_calibration_and_unified_controls.py # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
-│   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 from ./results/
+│   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, EPS, PNG) from ./results/
+│   ├── fig1_architecture.tex                   # Standalone TikZ architecture diagram for Fig. 1
 │   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
 │       ├── run_official_p12_complete.py        # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
 │       ├── run_official_seft.py                # P12-Disjoint: SeFT (TensorFlow)
@@ -107,7 +108,7 @@ python scripts/run_calibration_and_unified_controls.py --smoke_test
 python scripts/plot_paper_figures.py
 ```
 
-Figures (`fig1`--`fig5` in `.pdf` and `.png`) are written to `./figures_reproduced/`.
+Figures (`fig1`--`fig5` in `.pdf`, `.eps`, and `600`-DPI `.png`) are written to `./figures_reproduced/` (compiling `scripts/fig1_architecture.tex` when `pdflatex` is available, with automatic Matplotlib fallback).
 
 ## Full GPU Reproduction
 

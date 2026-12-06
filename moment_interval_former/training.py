@@ -118,7 +118,7 @@ def train_eval_fold_per_batch(
     device=None,
     measure_unobs_mass=False,
 ):
-    """Per-batch cosine annealing without gradient clipping matching Appendix B Table B2."""
+    """Legacy per-batch cosine annealing training loop without gradient clipping (internal reference only)."""
     seed_everything(seed)
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model_fn().to(device)

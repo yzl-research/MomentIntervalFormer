@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Wave 1: Golden-Standard Official External Baselines on Record-Disjoint P12 (5-Fold CV).
+"""Official External Baselines on Record-Disjoint P12 (5-Fold CV).
 
 Completes all 5/5 folds under strict data, static-feature, and metric parity for:
   1. imJiawen/Warpformer   (Hie_Encoder + aligned 9-D static head)
@@ -38,8 +38,8 @@ from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_complete_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_p12_complete_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
@@ -303,7 +303,7 @@ def load_p12_disjoint(split_idx_1based):
 
 
 # ---------------------------------------------------------------------------
-# Check 0: Ours-9D Fold-1 Parity Verification
+# Ours-9D Fold-1 Parity Verification
 # ---------------------------------------------------------------------------
 
 
@@ -400,7 +400,7 @@ class MomentIntervalFormer9D(nn.Module):
         return self.head(torch.cat(feats, dim=-1)).squeeze(-1)
 
 
-def run_check0_ours9d(device):
+def run_ours9d_parity(device):
     tr, va, te, di, ds = load_p12_disjoint(1)
     seed_everything(43)
     mdl = MomentIntervalFormer9D(di, ds).to(device)
@@ -885,15 +885,15 @@ def gpu1_worker(out_json, oof_npz, gpu_idx=1):
 def main():
     n_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 0
     gpu_names = [torch.cuda.get_device_name(i) for i in range(n_gpus)]
-    print(f"[*] Wave 1 Official P12 Benchmark | GPUs={n_gpus} {gpu_names} | torch={torch.__version__}", flush=True)
+    print(f"[*] Official P12 Benchmark | GPUs={n_gpus} {gpu_names} | torch={torch.__version__}", flush=True)
 
     pkgs = ensure_packages()
     repo_shas = setup_official_repos()
     print(f"[*] Packages={pkgs} | Repo SHAs={repo_shas}", flush=True)
 
     dev0 = torch.device("cuda:0" if n_gpus > 0 else "cpu")
-    chk = run_check0_ours9d(dev0)
-    print(f"[*] Check 0 Ours-9D F1 Parity: AUROC={chk['auroc']:.4f} (diff={chk['diff_auroc']:+.4f}), AUPRC={chk['auprc']:.4f} (diff={chk['diff_auprc']:+.4f}), {chk['sec']}s", flush=True)
+    chk = run_ours9d_parity(dev0)
+    print(f"[*] Ours-9D F1 Parity: AUROC={chk['auroc']:.4f} (diff={chk['diff_auroc']:+.4f}), AUPRC={chk['auprc']:.4f} (diff={chk['diff_auprc']:+.4f}), {chk['sec']}s", flush=True)
 
     # 2-second mTAND smoke forward check before launching 2-hour dual-GPU run
     tr1, _, _, di1, ds1 = load_p12_disjoint(1)
@@ -970,13 +970,13 @@ def main():
         "packages": pkgs,
         "repo_shas": repo_shas,
         "ours9d_ref": OURS9D_REF,
-        "check0_parity_fold1": chk,
+        "reference_parity_fold1": chk,
         "models": models_summary,
         "errors": errors,
     }
     save_json(SUMMARY_PATH, summary)
 
-    print("\n================ WAVE 1: P12-DISJOINT OFFICIAL SUMMARY ================", flush=True)
+    print("\n================ P12-DISJOINT OFFICIAL SUMMARY ================", flush=True)
     for k, s in models_summary.items():
         v = s["vs_ours9d"]
         p1 = f"{v['pt_auroc']:.4f}" if "pt_auroc" in v else "-"

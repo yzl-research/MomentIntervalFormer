@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Wave 2A: Golden-Standard Official External Baselines on Record-Disjoint P19 (5-Fold CV).
+"""Official External Baselines on Record-Disjoint P19 (5-Fold CV).
 
 Benchmarks 4 native-classification official repositories under strict data, static-feature
 (6-D), split, and metric parity on PhysioNet-2019 Sepsis (N = 39,088, T = 60, C = 34, D_s = 6):
@@ -9,7 +9,7 @@ Benchmarks 4 native-classification official repositories under strict data, stat
   4. mims-harvard/Raindrop                      (Raindrop_v2, d_static = 6, static = True)
 
 Process isolation guarantees zero CUDA/framework conflicts:
-  - Phase A (--phase check0): Builds P19 cache, verifies Ours-9D Fold-1 parity, and runs
+  - Phase A (--phase parity): Builds P19 cache, verifies Ours-9D Fold-1 parity, and runs
     1-batch smoke tests for mTAN, Warpformer, and Raindrop_v2 in a clean PyTorch subprocess.
   - Phase B (--phase seft): Runs 5-fold SeFT-Official in an isolated TF 2.21 + tf-keras
     subprocess on GPU 0 before releasing all GPU memory.
@@ -38,11 +38,11 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
 T_START = time.time()
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_part1_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_p19_part1_oof.npz")
-CHECK0_PATH = os.path.join(WORK_DIR, "p19_check0.json")
+PARITY_PATH = os.path.join(WORK_DIR, "p19_parity.json")
 SHAS_PATH = os.path.join(WORK_DIR, "p19_repo_shas.json")
 SEFT_JSON = os.path.join(OUT_DIR, "p19_seft.json")
 SEFT_OOF = os.path.join(OUT_DIR, "p19_oof_seft.npz")
@@ -225,16 +225,16 @@ def inject_torch_sparse_shim():
 
 def resolve_p19_csv():
     candidates = [
-        "/kaggle/input/prediction-of-sepsis/Dataset.csv",
-        "/kaggle/input/datasets/salikhussaini49/prediction-of-sepsis/Dataset.csv",
+        os.path.join(DATA_ROOT, "p19", "Dataset.csv"),
+        os.path.join(DATA_ROOT, "Dataset.csv"),
     ]
     for p in candidates:
         if os.path.exists(p):
             return p
-    hits = glob.glob("/kaggle/input/**/Dataset.csv", recursive=True)
+    hits = sorted(glob.glob(os.path.join(DATA_ROOT, "**", "Dataset.csv"), recursive=True))
     if hits:
         return hits[0]
-    raise FileNotFoundError("Could not find P19 Dataset.csv under /kaggle/input")
+    raise FileNotFoundError(f"Could not find P19 Dataset.csv under {DATA_ROOT}")
 
 
 def build_p19_cache():
@@ -489,11 +489,11 @@ def build_official_raindrop(d_inp, d_stat, max_len, device):
 
 
 # ---------------------------------------------------------------------------
-# Phase A (--phase check0): P19 Parity & Smoke Tests (Clean PyTorch Subprocess)
+# Phase A (--phase parity): P19 Parity & Smoke Tests (Clean PyTorch Subprocess)
 # ---------------------------------------------------------------------------
 
 
-def run_phase_check0():
+def run_phase_parity():
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader, TensorDataset
@@ -695,9 +695,9 @@ def run_phase_check0():
         "sec": round(time.time() - t0, 1),
         "smoke_params": {"mTAND": mt_params, "Warpformer": wf_params, "Raindrop_v2": rd_params},
     }
-    save_json(CHECK0_PATH, out)
+    save_json(PARITY_PATH, out)
     print(
-        f"[*] Check 0 Parity F1 (Ours-9D P19): AUROC={t1:.4f}% (diff={out['diff_auroc']:+.4f}), "
+        f"[*] Parity F1 (Ours-9D P19): AUROC={t1:.4f}% (diff={out['diff_auroc']:+.4f}), "
         f"AUPRC={t2:.4f}% (diff={out['diff_auprc']:+.4f}), params={p_cnt:,d}, {out['sec']}s | "
         f"Smoke params: {out['smoke_params']}",
         flush=True,
@@ -1272,11 +1272,11 @@ def gpu1_worker(out_json, oof_npz, gpu_idx=1):
 
 
 def main_driver():
-    print("[*] Wave 2A: Official P19 (PhysioNet-2019 Sepsis) Benchmark starting...", flush=True)
+    print("[*] Official P19 (PhysioNet-2019 Sepsis) Benchmark starting...", flush=True)
 
-    # Phase A: Check 0 + repo clones + smoke checks in isolated PyTorch child
-    subprocess.run([sys.executable, __file__, "--phase", "check0"], check=True)
-    with open(CHECK0_PATH, "r", encoding="utf-8") as f:
+    # Phase A: Parity check + repo clones + smoke checks in isolated PyTorch child
+    subprocess.run([sys.executable, __file__, "--phase", "parity"], check=True)
+    with open(PARITY_PATH, "r", encoding="utf-8") as f:
         chk = json.load(f)
     n_gpus = int(chk.get("n_gpus", 0))
 
@@ -1367,13 +1367,13 @@ def main_driver():
         "packages": chk.get("packages", {}),
         "repo_shas": chk.get("repo_shas", {}),
         "references": {"Ours-9D": OURS9D_P19_REF, "Ours-14D": OURS14D_P19_REF},
-        "check0_parity_fold1": chk,
+        "reference_parity_fold1": chk,
         "models": models_summary,
         "errors": errors,
     }
     save_json(SUMMARY_PATH, summary)
 
-    print(f"\n================ WAVE 2A: P19-DISJOINT OFFICIAL SUMMARY ({elapsed_min():.1f}m) ================", flush=True)
+    print(f"\n================ P19-DISJOINT OFFICIAL SUMMARY ({elapsed_min():.1f}m) ================", flush=True)
     for k, s in models_summary.items():
         v = s["vs_ours9d"]
         p1 = f"{v['pt_auroc']:.4f}" if "pt_auroc" in v else "-"
@@ -1388,7 +1388,7 @@ def main_driver():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--phase", choices=["driver", "check0", "seft"], default="driver")
+    parser.add_argument("--phase", choices=["driver", "parity", "seft"], default="driver")
     parser.add_argument("--out_dir", type=str, default=None)
     parser.add_argument("--repo_root", type=str, default=None)
     parser.add_argument("--data_root", type=str, default=None)
@@ -1400,7 +1400,7 @@ if __name__ == "__main__":
         os.environ["IMTS_WORK_DIR"] = WORK_DIR
         SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_part1_results.json")
         OOF_PATH = os.path.join(OUT_DIR, "official_p19_part1_oof.npz")
-        CHECK0_PATH = os.path.join(WORK_DIR, "p19_check0.json")
+        PARITY_PATH = os.path.join(WORK_DIR, "p19_parity.json")
         SHAS_PATH = os.path.join(WORK_DIR, "p19_repo_shas.json")
         SEFT_JSON = os.path.join(OUT_DIR, "p19_seft.json")
         SEFT_OOF = os.path.join(OUT_DIR, "p19_oof_seft.npz")
@@ -1413,8 +1413,8 @@ if __name__ == "__main__":
         os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(WORK_DIR, exist_ok=True)
-    if args.phase == "check0":
-        run_phase_check0()
+    if args.phase == "parity":
+        run_phase_parity()
     elif args.phase == "seft":
         run_phase_seft()
     else:

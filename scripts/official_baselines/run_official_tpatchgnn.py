@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Official GitHub t-PatchGNN Baseline Verification on Kaggle GPU (Record-Disjoint P12 5-Fold CV).
+"""Official t-PatchGNN Baseline Verification (Record-Disjoint P12 5-Fold CV).
 
 Runs the verbatim official usail-hkust/t-PatchGNN backbone (`tPatchGNN` class) on the exact
 same 5-fold record-disjoint PhysioNet 2012 protocol (N=11,988, zero overlap, fold-internal
-train-only standardization, seeds 43..47) as MomentIntervalFormer, verifies Check 0 Fold-1
+train-only standardization, seeds 43..47) as MomentIntervalFormer, verifies Fold-1
 parity for Ours-9D, and evaluates both static-enabled and temporal-only classification heads.
 """
 
@@ -29,8 +29,8 @@ from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
 MAX_TOTAL_MIN = 280.0
-OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
-WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
 SUMMARY_PATH = os.path.join(OUT_DIR, "official_tpatchgnn_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_tpatchgnn_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
@@ -214,7 +214,7 @@ def load_p12_disjoint(split_idx_1based):
 
 
 # ---------------------------------------------------------------------------
-# Ours-9D Definition (Check 0 Fold-1 Parity Verification)
+# Ours-9D Definition (Fold-1 Parity Verification)
 # ---------------------------------------------------------------------------
 
 
@@ -311,7 +311,7 @@ class MomentIntervalFormer9D(nn.Module):
         return self.head(torch.cat(feats, dim=-1)).squeeze(-1)
 
 
-def run_check0_ours9d(device):
+def run_ours9d_parity(device):
     tr, va, te, di, ds = load_p12_disjoint(1)
     seed_everything(43)
     mdl = MomentIntervalFormer9D(di, ds).to(device)
@@ -629,7 +629,7 @@ def main():
         "reformer_pytorch": reformer_status,
         "repo_shas": repo_shas,
         "references": {"Ours-9D": OURS9D_DISJOINT_REF, "t-PatchGNN-Compact": COMPACT_TPATCH_REF},
-        "check0_parity_fold1": {},
+        "reference_parity_fold1": {},
         "folds_in_progress": {},
         "models": {},
         "errors": {},
@@ -637,10 +637,10 @@ def main():
     save_summary(summary)
     oof_dict = {}
 
-    # Check 0: Exact Fold-1 parity check on Ours-9D
-    print("\n=== Check 0: Fold-1 Disjoint P12 Parity Check (Ours-9D) ===", flush=True)
-    chk0 = run_check0_ours9d(dev)
-    summary["check0_parity_fold1"] = chk0
+    # Exact Fold-1 parity check on Ours-9D
+    print("\n=== Fold-1 Disjoint P12 Parity Check (Ours-9D) ===", flush=True)
+    chk0 = run_ours9d_parity(dev)
+    summary["reference_parity_fold1"] = chk0
     save_summary(summary)
     print(
         f"  [Parity F1 | Ours-9D] AUROC={chk0['auroc']:.4f} (ref {chk0['ref_auroc']}, diff {chk0['diff_auroc']:+.4f}) | "

@@ -54,17 +54,11 @@ except ImportError:
 
 
 def default_out_dir():
-    env_dir = os.environ.get("IMTS_OUT_DIR")
-    if env_dir:
-        return env_dir
-    return "/kaggle/working" if os.path.isdir("/kaggle/working") else "./results"
+    return os.environ.get("IMTS_OUT_DIR", "./results")
 
 
 def default_data_root():
-    env_dir = os.environ.get("IMTS_DATA_ROOT")
-    if env_dir:
-        return env_dir
-    return "/tmp/imts_data" if os.path.isdir("/kaggle/working") else "./data"
+    return os.environ.get("IMTS_DATA_ROOT", "./data")
 
 
 # ---------------------------------------------------------------------------
@@ -442,16 +436,15 @@ def build_p12_disjoint_cache(data_root):
 def resolve_p19_csv(data_root):
     cands = [
         os.path.join(data_root, "p19", "Dataset.csv"),
-        "/kaggle/input/prediction-of-sepsis/Dataset.csv",
-        "/kaggle/input/datasets/salikhussaini49/prediction-of-sepsis/Dataset.csv",
+        os.path.join(data_root, "Dataset.csv"),
     ]
     for p in cands:
         if os.path.exists(p):
             return p
-    hits = glob.glob("/kaggle/input/**/Dataset.csv", recursive=True)
+    hits = sorted(glob.glob(os.path.join(data_root, "**", "Dataset.csv"), recursive=True))
     if hits:
         return hits[0]
-    raise FileNotFoundError("Could not locate P19 Dataset.csv")
+    raise FileNotFoundError(f"Could not locate P19 Dataset.csv under {data_root}")
 
 
 def build_p19_cache(data_root):
@@ -499,9 +492,7 @@ def build_p19_cache(data_root):
 def discover_pam_dats(data_root):
     roots = [
         os.path.join(data_root, "pamap2"),
-        "/kaggle/input/pamap2",
-        "/kaggle/input/datasets/phamson/pamap2",
-        "/kaggle/input",
+        data_root,
     ]
     for r in roots:
         if r and os.path.isdir(r):
