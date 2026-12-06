@@ -34,7 +34,7 @@ MomentIntervalFormer/
 │       ├── run_official_pam_part1.py           # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
 │       ├── run_official_pam_part2.py           # PAM-NoOverlap & PAM-LOSO: Hi-Patch
 │       ├── run_official_tpatchgnn.py           # P12 diagnostic exclusion: forecasting-native t-PatchGNN
-│       └── run_official_timecheat.py           # P12 diagnostic exclusion: forecasting-native TimeCHEAT
+│       └── run_official_timecheat.py           # P12 diagnostic exclusion: multi-task TimeCHEAT (native classification interface)
 └── results/
     ├── main_benchmarks_log.txt                 # MomentIntervalFormer (P12 official, P19, PAM-5F, LOSO, SemGroup, dropout)
     ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, Ours-9D, Ours-14D), PAM LR & two-seed mask checks
@@ -72,9 +72,9 @@ All external baseline runs execute the unmodified core architectures from five c
 
 **Post-Hoc Probability Calibration (`results/calibration_and_unified_controls.json`):** Validation-fitted Platt scaling reduces weighted-BCE raw Brier scores (and ECE) for `Ours-9D` from `0.1579 -> 0.0896` (ECE `0.1882 -> 0.0208`) on P12-Disjoint and `0.1081 -> 0.0288` (ECE `0.1605 -> 0.0064`) on P19-Disjoint; validation-fitted temperature scaling reduces raw Brier on unweighted PAM from `0.1184 -> 0.1163` (ECE `0.0363 -> 0.0309`) on PAM-5F and `0.2579 -> 0.2487` (ECE `0.0935 -> 0.0743`) on PAM-LOSO.
 
-*P12 diagnostic exclusions (forecasting-native official repositories under-converging within the 20-epoch classification budget)*:
-- `t-PatchGNN` (`usail-hkust/t-PatchGNN` @ `939e0f5`): 77.92 +/- 8.98 AUROC / 40.36 +/- 13.43 AUPRC (757.2 s/fold; stalled near 68--69% val AUROC on 2/5 folds).
-- `TimeCHEAT` (`Alrash/TimeCHEAT` @ `2070bfc`, natively static-free): 70.30 +/- 10.59 AUROC / 30.68 +/- 9.43 AUPRC (3,252.9 s/fold).
+*P12 diagnostic exclusions (additional graph repositories under-converging within the 20-epoch classification budget)*:
+- `t-PatchGNN` (`usail-hkust/t-PatchGNN` @ `939e0f5`, forecasting-native with static-aware classification head): 77.92 +/- 8.98 AUROC / 40.36 +/- 13.43 AUPRC (757.2 s/fold; stalled near 68--69% val AUROC on 2/5 folds).
+- `TimeCHEAT` (`Alrash/TimeCHEAT` @ `2070bfc`, multi-task model via native `downstream="classification"` interface without static covariates): 70.30 +/- 10.59 AUROC / 30.68 +/- 9.43 AUPRC (3,252.9 s/fold; under-converged under `ReduceLROnPlateau(patience=10)`).
 
 ## File Mapping
 
@@ -92,7 +92,7 @@ All external baseline runs execute the unmodified core architectures from five c
 
 To comply with dataset redistribution terms, raw data files are not included. Download the original public benchmarks from their official sources:
 
-1. **PhysioNet Challenge 2012 (P12)**: <https://physionet.org/content/challenge-2012/> (preprocessed via the standard `mims-harvard/Raindrop` `P12data` scripts: `ParseData.py`, `IrregularSampling.py`, `remove_outliers.py`).
+1. **PhysioNet Challenge 2012 (P12)**: <https://physionet.org/content/challenge-2012/> (preprocessed via the standard `mims-harvard/Raindrop` `P12data` scripts: `ParseData.py`, `IrregularSampling.py`, `remove_outliers.py`; consistent with those zero-filled tensors, observation masks are reconstructed in `moment_interval_former/data.py` as `M = (X != 0)`, treating any exact-zero clinical entry as unobserved).
 2. **PhysioNet Challenge 2019 (P19)**: <https://physionet.org/content/challenge-2019/> (whole-stay filtering $2 \le L \le 59$ h as specified in Appendix A).
 3. **PAMAP2**: <https://archive.ics.uci.edu/dataset/231/pamap2+physical+activity+monitoring> (subjects 101--108, non-overlapping 6 s windows $T=600$, 60% uniform observation mask).
 
@@ -141,6 +141,7 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 - **`Ours-14D-NoGate` PAM-LOSO cross-log provenance**: Folds `0, 1, 2, 4, 5, 6, 7` match bit-for-bit to four decimals between `results/main_benchmarks_log.txt` (`84.27±7.35% Acc / 82.96±8.98% Macro-F1`, `33.2 s/fold`) and `results/calibration_and_unified_controls.json` (`85.09±7.84% Acc / 83.97±9.49% Macro-F1`, `34.0 s/fold`); only Fold 3 (`seed=46`) shifted from `85.29% / 83.58%` to `91.89% / 91.64%` due to CUDA FP16 nondeterminism changing validation early stopping on that single-subject fold. Similarly, `Ours-14D` differs by `<=0.04%` (`85.75%/83.19%` vs. `85.79%/83.23%`).
 - **External calibration columns (`--`)**: External baseline scripts saved test-fold out-of-fold predictions (`*.npz`) without storing validation-split logits, so leakage-free validation-fitted Platt and temperature calibration are reported strictly across internal models.
 - **`block4_pam_bursty` in `supplementary_controls.json`**: Marked `"status": "skipped"`; the Markov bursty-mask helper in `moment_interval_former/data.py` is exercised in CPU `--smoke_test` sanity checks, while all reported PAMAP2 benchmarks evaluate 60% uniform missingness.
+- **`Raindrop_v2` PAM parameter count (`150.0M`)**: Reflects its upstream classifier flattening sequence features across all $T=600$ PAM steps.
 - **Online Resource 1 (`Tables S1–S2`)**: Submitted as Electronic Supplementary Material alongside the manuscript.
 
 ## License

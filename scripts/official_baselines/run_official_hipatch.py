@@ -50,21 +50,6 @@ OURS9D_DISJOINT_REF = {
     "params": 106369,
 }
 
-COMPACT_REFS = {
-    "Hi-Patch": {
-        "raw1": [83.4678, 85.1837, 82.5884, 83.0954, 83.4779],
-        "raw2": [45.4197, 51.4202, 46.2820, 49.5232, 48.6055],
-        "sec_per_fold": 98.9,
-        "params": 104378,
-    },
-    "SeFT": {
-        "raw1": [83.5260, 85.2070, 82.5806, 84.4924, 83.4322],
-        "raw2": [45.4483, 51.5254, 44.8133, 51.5228, 49.0591],
-        "sec_per_fold": 61.8,
-        "params": 92289,
-    },
-}
-
 
 def elapsed_min():
     return (time.time() - T_START) / 60.0
@@ -456,10 +441,6 @@ OURS9D_REF = {
     "raw1": [85.2508, 86.3180, 85.6586, 86.1245, 85.6082],
     "raw2": [51.8854, 56.0818, 50.5195, 56.2935, 55.5818],
 }
-SEFT_COMPACT_REF = {
-    "raw1": [83.5260, 85.2070, 82.5806, 84.4924, 83.4322],
-    "raw2": [45.4483, 51.5254, 44.8133, 51.5228, 49.0591],
-}
 
 
 def patch_seft_for_tf2():
@@ -724,7 +705,6 @@ def main():
         "repo_sha": summary["repo_shas"]["SeFT"],
         "protocol": "DeepSetAttentionModel,phi=4x128,psi=2x64,4heads,bs=128,ep=20,Adam1e-3",
         "vs_ours9d": _cmp("Ours-9D", OURS9D_REF["raw1"], OURS9D_REF["raw2"]),
-        "vs_compact": _cmp("SeFT-Compact", SEFT_COMPACT_REF["raw1"], SEFT_COMPACT_REF["raw2"]),
     }
     np.savez_compressed(OOF_SEFT_PATH, seft_official=np.concatenate(oof_ps, axis=0))
     with open(SUMMARY_PATH, "w", encoding="utf-8") as f:
@@ -907,7 +887,7 @@ def main():
         "torch_version": torch.__version__,
         "packages": pkg_versions,
         "repo_shas": repo_shas,
-        "references": {"Ours-9D": OURS9D_DISJOINT_REF, "compact_baselines": COMPACT_REFS},
+        "references": {"Ours-9D": OURS9D_DISJOINT_REF},
         "reference_parity_fold1": {},
         "folds_in_progress": {},
         "models": {},
@@ -997,7 +977,6 @@ def main():
                 res["repo_sha"] = repo_shas["Hi-Patch"]
                 res["protocol"] = "ps=6,stride=6,npatch=8,hd=64,ep=20,bs=16,Adam1e-3"
                 res["vs_ours9d"] = paired_compare("Ours-9D", OURS9D_DISJOINT_REF["raw1"], OURS9D_DISJOINT_REF["raw2"], m1_l, m2_l)
-                res["vs_compact"] = paired_compare("Hi-Patch-Compact", COMPACT_REFS["Hi-Patch"]["raw1"], COMPACT_REFS["Hi-Patch"]["raw2"], m1_l, m2_l)
                 summary["models"][b2] = res
                 if len(oof_ps) == 5:
                     np.savez_compressed(OOF_HP_PATH, hipatch_official=np.concatenate(oof_ps, axis=0))

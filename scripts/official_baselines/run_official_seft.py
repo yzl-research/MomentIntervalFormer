@@ -42,13 +42,6 @@ OURS9D_DISJOINT_REF = {
     "params": 106369,
 }
 
-SEFT_COMPACT_REF = {
-    "raw1": [83.5260, 85.2070, 82.5806, 84.4924, 83.4322],
-    "raw2": [45.4483, 51.5254, 44.8133, 51.5228, 49.0591],
-    "sec_per_fold": 61.8,
-    "params": 92289,
-}
-
 
 def elapsed_min():
     return (time.time() - T_START) / 60.0
@@ -399,7 +392,7 @@ def main():
         "tf_version": "",
         "tf_gpus": [],
         "repo_shas": repo_shas,
-        "references": {"Ours-9D": OURS9D_DISJOINT_REF, "SeFT-Compact": SEFT_COMPACT_REF},
+        "references": {"Ours-9D": OURS9D_DISJOINT_REF},
         "reference_parity_fold1": {},
         "folds_in_progress": {},
         "models": {},
@@ -593,7 +586,6 @@ def main():
         "repo_sha": repo_shas["SeFT"],
         "protocol": "DeepSetAttentionModel,phi=4x128,psi=2x64,4heads,bs=128,ep=20,Adam1e-3",
         "vs_ours9d": _cmp("Ours-9D", OURS9D_DISJOINT_REF["raw1"], OURS9D_DISJOINT_REF["raw2"]),
-        "vs_compact": _cmp("SeFT-Compact", SEFT_COMPACT_REF["raw1"], SEFT_COMPACT_REF["raw2"]),
     }
     np.savez_compressed(OOF_PATH, seft_official=np.concatenate(oof_ps, axis=0))
     save_summary(summary)

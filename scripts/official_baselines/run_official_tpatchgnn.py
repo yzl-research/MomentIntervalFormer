@@ -43,13 +43,6 @@ OURS9D_DISJOINT_REF = {
     "params": 106369,
 }
 
-COMPACT_TPATCH_REF = {
-    "raw1": [85.6462, 86.6201, 85.7185, 85.4959, 85.6182],
-    "raw2": [48.9573, 54.7189, 51.8121, 52.4730, 53.7513],
-    "sec_per_fold": 153.2,
-    "params": 100418,
-}
-
 
 def elapsed_min():
     return (time.time() - T_START) / 60.0
@@ -594,7 +587,6 @@ def finalize_model_block(name, fold_records, oof_probs_list, n_params, extra_met
     res["sec_per_fold"] = round(float(np.mean(t_l)), 1)
     res.update(extra_meta)
     res["vs_ours9d"] = paired_compare("Ours-9D", OURS9D_DISJOINT_REF["raw1"], OURS9D_DISJOINT_REF["raw2"], m1_l, m2_l)
-    res["vs_compact"] = paired_compare("t-PatchGNN-Compact", COMPACT_TPATCH_REF["raw1"], COMPACT_TPATCH_REF["raw2"], m1_l, m2_l)
     summary["models"][name] = res
     if len(oof_probs_list) == 5:
         oof_dict[name] = np.concatenate(oof_probs_list, axis=0)
@@ -628,7 +620,7 @@ def main():
         "torch_version": torch.__version__,
         "reformer_pytorch": reformer_status,
         "repo_shas": repo_shas,
-        "references": {"Ours-9D": OURS9D_DISJOINT_REF, "t-PatchGNN-Compact": COMPACT_TPATCH_REF},
+        "references": {"Ours-9D": OURS9D_DISJOINT_REF},
         "reference_parity_fold1": {},
         "folds_in_progress": {},
         "models": {},
