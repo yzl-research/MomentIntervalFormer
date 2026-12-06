@@ -89,8 +89,8 @@
 % ---- Branch A row (above Branch B) ----
 \node[boxA, minimum width=3.95cm] (a1) at ($(b1.north)+(0,2.70cm)$) {
     \textbf{Step Embedding \& TE}\\[2.5pt]
-    \footnotesize $h_i^{(0)} = \text{Drop}\big(W_{\text{val}}[X_i\|M_i]$\\[1pt]
-    \footnotesize $+\,b_{\text{val}} + \text{TE}(t_i)\big)$
+    \footnotesize $y_i = W_{\text{val}}[X_i\|M_i] + b_{\text{val}}$\\[1pt]
+    \footnotesize $h_i^{(0)} = \text{Drop}(y_i + \text{TE}(t_i))$
 };
 
 \node[boxA, minimum width=4.35cm] (a2) at ($(a1 -| b2)$) {
@@ -105,9 +105,9 @@
     \footnotesize $v_i = \mathbb{I}(\sum_c M_{i,c} > 0)$
 };
 
-% ---- Optional Static MLP row (compact directly below b2--b3) ----
+% ---- Optional Static Projection row (compact directly below b2--b3) ----
 \node[optBox, minimum width=5.65cm] (stat) at ($(b2.south)!0.5!(b3.south)+(0,-2.05cm)$) {
-    \textbf{Optional Static MLP ($D_s > 0$)}: Linear + GELU + Drop(0.2) $\rightarrow h_{\text{stat}} \in \mathbb{R}^{32}$
+    \textbf{Optional Static Projection ($D_s > 0$)}: Linear + GELU + Drop(0.2) $\rightarrow h_{\text{stat}} \in \mathbb{R}^{32}$
 };
 
 % ---- Left Column: Inputs ----
@@ -170,7 +170,7 @@
     node[pos=0.52, lbl, above=2pt] {$h_{\text{temp}} \in \mathbb{R}^{64}$};
 \coordinate (jChan) at ($(b4.east)+(0.68cm, 0)$);
 \draw[line] (b4.east) -- (jChan) |- ($(concat.west)+(0, -0.28cm)$);
-\node[lbl] at ($(b4.east)+(0.68cm, 2.02cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
+\node[lbl, anchor=east] at ($(b4.east)+(0.56cm, 2.05cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
 
 \draw[dline] (inp_s) -- (stat);
 \coordinate (jStat) at ($(b4.east |- stat.center)+(1.15cm, 0)$);

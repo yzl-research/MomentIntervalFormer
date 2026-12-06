@@ -272,7 +272,7 @@ class MomentIntervalFormer(nn.Module):
             t_te = (t.float() / t_end) * float(self.norm_te_scale)
             te = self.time_enc(t_te).to(vp.dtype)
         else:
-            te = self.time_enc(t)
+            te = self.time_enc(t).to(vp.dtype)
         h = self.drop(vp + te)
         h = self.norm(self.encoder(h, src_key_padding_mask=~sv))
         w = sv.unsqueeze(-1).to(h.dtype)
