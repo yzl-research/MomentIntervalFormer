@@ -39,7 +39,7 @@ def load_pam_disjoint(fold_1based, data_root="./data", mask_seed=42):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run patient-disjoint P12 and PAM verification checks.")
+    parser = argparse.ArgumentParser(description="Run record-disjoint P12 and PAM verification checks.")
     parser.add_argument("--data_root", type=str, default="./data")
     parser.add_argument("--out_dir", type=str, default="./results")
     args = parser.parse_args()
@@ -48,7 +48,7 @@ def main():
     out_path = os.path.join(args.out_dir, "p12_disjoint_and_pam_checks.json")
     summary = {"p12_disjoint": {}, "lr_sensitivity_pam_f1": {}, "pam_mask_seeds": {}}
 
-    print("=== Patient-Disjoint P12 5-Fold CV (V0, Ours-9D, Ours-14D) ===", flush=True)
+    print("=== Record-Disjoint P12 5-Fold CV (V0, Ours-9D, Ours-14D) ===", flush=True)
     for mname, fn in [
         ("V0", lambda di, ds: MomentIntervalFormer(di, ds, 1, use_moments=False)),
         ("Ours-9D", lambda di, ds: MomentIntervalFormer(di, ds, 1, mom_dim=9, use_gate=True)),

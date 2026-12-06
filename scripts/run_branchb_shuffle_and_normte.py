@@ -92,7 +92,7 @@ def main():
         "pam": {},
     }
 
-    print("\n=== Patient-Disjoint P12 (Branch-B Shuffle & NormTE) ===", flush=True)
+    print("\n=== Record-Disjoint P12 (Branch-B Shuffle & NormTE) ===", flush=True)
     p12_data = build_p12_disjoint_cache(args.data_root)
     p12_configs = [
         ("Ours-9D-BranchBShuf", dict(mom_dim=9, branch_b_shuffle_only=True, shuf_base_seed=100, norm_te_scale=None)),

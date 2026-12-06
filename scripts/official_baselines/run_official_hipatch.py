@@ -35,11 +35,13 @@ from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
 MAX_TOTAL_MIN = 420.0
-SUMMARY_PATH = "/kaggle/working/official_hipatch_seft_results.json"
-OOF_HP_PATH = "/kaggle/working/official_hipatch_oof.npz"
-OOF_SEFT_PATH = "/kaggle/working/official_seft_oof.npz"
-REPO_ROOT = "/tmp/official_repos"
-DATA_ROOT = "/tmp/imts_data"
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_hipatch_seft_results.json")
+OOF_HP_PATH = os.path.join(OUT_DIR, "official_hipatch_oof.npz")
+OOF_SEFT_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
+REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
+DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
 
 OURS9D_DISJOINT_REF = {
     "raw1": [85.2508, 86.3180, 85.6586, 86.1245, 85.6082],
@@ -443,10 +445,12 @@ os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
 os.environ.setdefault("TF_FORCE_GPU_ALLOW_GROWTH", "true")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
-SUMMARY_PATH = "/kaggle/working/official_hipatch_seft_results.json"
-OOF_SEFT_PATH = "/kaggle/working/official_seft_oof.npz"
-SEFT_ROOT = "/tmp/official_repos/SeFT"
-CACHE_PATH = "/tmp/imts_data/p12_all_cache.npz"
+_OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
+_WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(_OUT_DIR, ".cache"))
+SUMMARY_PATH = os.path.join(_OUT_DIR, "official_hipatch_seft_results.json")
+OOF_SEFT_PATH = os.path.join(_OUT_DIR, "official_seft_oof.npz")
+SEFT_ROOT = os.path.join(os.environ.get("IMTS_REPO_ROOT") or os.path.join(_WORK_DIR, "official_repos"), "SeFT")
+CACHE_PATH = os.path.join(os.environ.get("IMTS_DATA_ROOT") or os.path.join(_WORK_DIR, "imts_data"), "p12_all_cache.npz")
 
 OURS9D_REF = {
     "raw1": [85.2508, 86.3180, 85.6586, 86.1245, 85.6082],
@@ -927,10 +931,15 @@ def main():
 
     # Block 1: Official SeFT (TF2 isolated subprocess, ~15-25 min)
     print(f"\n=== Block 1: SeFT-Official (BorgwardtLab/Set_Functions_for_Time_Series @ {repo_shas['SeFT']}) ===", flush=True)
-    worker_path = "/tmp/run_seft_tf_worker.py"
+    os.makedirs(WORK_DIR, exist_ok=True)
+    worker_path = os.path.join(WORK_DIR, "run_seft_tf_worker.py")
     with open(worker_path, "w", encoding="utf-8") as f:
         f.write(SEFT_WORKER_CODE)
     env = os.environ.copy()
+    env["IMTS_OUT_DIR"] = OUT_DIR
+    env["IMTS_WORK_DIR"] = WORK_DIR
+    env["IMTS_REPO_ROOT"] = REPO_ROOT
+    env["IMTS_DATA_ROOT"] = DATA_ROOT
     env["TF_USE_LEGACY_KERAS"] = "1"
     env["TF_FORCE_GPU_ALLOW_GROWTH"] = "true"
     env["TF_CPP_MIN_LOG_LEVEL"] = "2"
@@ -1014,4 +1023,26 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out_dir", type=str, default=None)
+    parser.add_argument("--repo_root", type=str, default=None)
+    parser.add_argument("--data_root", type=str, default=None)
+    args, _ = parser.parse_known_args()
+    if args.out_dir:
+        OUT_DIR = args.out_dir
+        WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
+        os.environ["IMTS_OUT_DIR"] = OUT_DIR
+        os.environ["IMTS_WORK_DIR"] = WORK_DIR
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_hipatch_seft_results.json")
+        OOF_HP_PATH = os.path.join(OUT_DIR, "official_hipatch_oof.npz")
+        OOF_SEFT_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
+    if args.repo_root:
+        REPO_ROOT = args.repo_root
+        os.environ["IMTS_REPO_ROOT"] = REPO_ROOT
+    if args.data_root:
+        DATA_ROOT = args.data_root
+        os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
+    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(WORK_DIR, exist_ok=True)
     main()

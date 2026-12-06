@@ -27,10 +27,12 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
 T_START = time.time()
-SUMMARY_PATH = "/kaggle/working/official_seft_results.json"
-OOF_PATH = "/kaggle/working/official_seft_oof.npz"
-REPO_ROOT = "/tmp/official_repos"
-DATA_ROOT = "/tmp/imts_data"
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_seft_results.json")
+OOF_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
+REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
+DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
 CACHE_PATH = os.path.join(DATA_ROOT, "p12_all_cache.npz")
 
 OURS9D_DISJOINT_REF = {
@@ -154,7 +156,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from torch.utils.data import DataLoader, TensorDataset
 
-d = np.load("/tmp/imts_data/p12_all_cache.npz")
+d = np.load(os.environ.get("IMTS_CACHE_PATH", "/tmp/imts_data/p12_all_cache.npz"))
 X, M, T, S, y = d["X"], d["M"], d["T"], d["S"], d["y"]
 skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 trainval_idx, ite = list(skf.split(np.zeros(len(y)), y))[0]
@@ -284,18 +286,23 @@ out = {
     "auprc": round(float(t2), 4), "ref_auprc": 51.8854, "diff_auprc": round(float(t2 - 51.8854), 4),
     "sec": round(time.time() - t0, 1),
 }
-with open("/tmp/check0_parity.json", "w", encoding="utf-8") as f:
+with open(os.environ.get("IMTS_CHECK0_JSON", "/tmp/check0_parity.json"), "w", encoding="utf-8") as f:
     json.dump(out, f)
 '''
 
 
 def run_check0_subprocess():
     build_p12_disjoint_cache()
-    p_script = "/tmp/check0_parity_worker.py"
+    os.makedirs(WORK_DIR, exist_ok=True)
+    p_script = os.path.join(WORK_DIR, "check0_parity_worker.py")
+    chk_json = os.path.join(WORK_DIR, "check0_parity.json")
     with open(p_script, "w", encoding="utf-8") as f:
         f.write(CHECK0_CHILD_CODE)
-    subprocess.run([sys.executable, p_script], check=True)
-    with open("/tmp/check0_parity.json", "r", encoding="utf-8") as f:
+    env = os.environ.copy()
+    env["IMTS_CACHE_PATH"] = CACHE_PATH
+    env["IMTS_CHECK0_JSON"] = chk_json
+    subprocess.run([sys.executable, p_script], env=env, check=True)
+    with open(chk_json, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -594,6 +601,28 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out_dir", type=str, default=None)
+    parser.add_argument("--repo_root", type=str, default=None)
+    parser.add_argument("--data_root", type=str, default=None)
+    args, _ = parser.parse_known_args()
+    if args.out_dir:
+        OUT_DIR = args.out_dir
+        WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
+        os.environ["IMTS_OUT_DIR"] = OUT_DIR
+        os.environ["IMTS_WORK_DIR"] = WORK_DIR
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_seft_results.json")
+        OOF_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
+    if args.repo_root:
+        REPO_ROOT = args.repo_root
+        os.environ["IMTS_REPO_ROOT"] = REPO_ROOT
+    if args.data_root:
+        DATA_ROOT = args.data_root
+        CACHE_PATH = os.path.join(DATA_ROOT, "p12_all_cache.npz")
+        os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
+    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(WORK_DIR, exist_ok=True)
     try:
         main()
     except Exception as e:

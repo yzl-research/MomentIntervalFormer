@@ -46,7 +46,7 @@ def get_p12_channel_names(root="./data"):
 
 
 def build_p12_disjoint_cache(root="./data"):
-    """Build or load cached full P12 tensors (N=11,988) for patient-disjoint CV."""
+    """Build or load cached full P12 tensors (N=11,988) for record-disjoint CV."""
     cache = os.path.join(root, "p12_all_cache.npz")
     if os.path.exists(cache):
         d = np.load(cache)
@@ -241,7 +241,7 @@ def load_p12_official(split_idx, data_root="./data"):
 
 
 def load_p12_disjoint(fold_1based, data_root="./data"):
-    """Load one patient-disjoint P12 5-fold CV split."""
+    """Load one record-disjoint P12 5-fold CV split."""
     return get_fold_tensors(build_p12_disjoint_cache(data_root), fold_1based)
 
 

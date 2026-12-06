@@ -22,6 +22,7 @@ MomentIntervalFormer/
 │   ├── run_p12_disjoint_baselines_and_mlp.py   # Record-disjoint & official P12 matched 9-D Moment-MLP ablations
 │   ├── run_supplementary_controls.py           # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
 │   ├── run_branchb_shuffle_and_normte.py       # Isolated Branch-B step permutation & horizon-normalized TE controls
+│   ├── run_calibration_and_unified_controls.py # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
 │   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 from ./results/
 │   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
 │       ├── run_official_p12_complete.py        # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
@@ -36,9 +37,10 @@ MomentIntervalFormer/
 └── results/
     ├── main_benchmarks_log.txt                 # MomentIntervalFormer (P12 official, P19, PAM-5F, LOSO, SemGroup, dropout)
     ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, Ours-9D, Ours-14D), PAM LR & two-seed mask checks
-    ├── p12_disjoint_baselines_and_mlp.json     # Matched 9-D Moment-MLP controls & Fold-1 parity check
-    ├── supplementary_controls.json             # Appendix B internal controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
-    ├── branchb_shuffle_and_normte.json         # Appendix B internal controls (Branch-B step shuffle, NormTE)
+    ├── p12_disjoint_baselines_and_mlp.json     # Matched 9-D Moment-MLP controls & parity check
+    ├── supplementary_controls.json             # Appendix B internal controls & 5-fold P12 occlusion sensitivity
+    ├── branchb_shuffle_and_normte.json         # Legacy unclipped Branch-B shuffle & NormTE reference logs
+    ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2 Part B
     └── official_baselines/                     # Verbatim JSON logs for all 4-dataset official runs & P12 diagnostics
         ├── official_p12_complete_results.json  # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
         ├── official_seft_results.json          # P12-Disjoint: SeFT
@@ -53,7 +55,7 @@ MomentIntervalFormer/
 
 ## 4-Dataset x 5-Official-Repository Benchmark Summary
 
-All convergent external baseline runs execute the unmodified core architectures from their official upstream repositories under the identical zero-leakage protocol (shared fold partitions, integer seeds `{43..47}` for 5-fold CV and `{42..49}` for 8-fold LOSO, fold-internal train-only standardization, inverse-prevalence BCE weighting on P12/P19, and validation-AUROC/Accuracy selection; Fold-1/0 `Ours-9D` parity confirmed bit-exact at $\Delta = 0.0000\%$ in every kernel).
+All external baseline runs execute the unmodified core architectures from five classification-capable upstream repositories under the identical zero-leakage protocol (shared fold partitions, integer seeds `{43..47}` for 5-fold CV and `{43..50}` for 8-fold LOSO, fold-internal train-only standardization, inverse-prevalence BCE weighting on P12/P19, and validation-AUROC/Accuracy selection), with **`Ours-9D`** serving as the single primary reference across all four datasets.
 
 | Model (Official Repo @ SHA) | P12-Disjoint (AUROC / AUPRC, Time) | P19-Disjoint (AUROC / AUPRC, Time) | PAM-5F (Acc / F1, Time) | PAM-LOSO (Acc / F1, Time) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -63,8 +65,11 @@ All convergent external baseline runs execute the unmodified core architectures 
 | `Raindrop_v2` (`mims-harvard/Raindrop` @ `892eb57`) | 82.07 / 44.68 (893.4 s) | 88.21 / 45.63 (1,405.4 s) | 90.53 / 90.59 (426.7 s) | 84.09 / 82.24 (445.8 s) |
 | `Warpformer` (`imJiawen/Warpformer` @ `377d64d`; `+Static` on P12/P19) | 86.02 / 53.24 (1,536.9 s) | 92.65 / 57.37 (2,490.9 s) | 93.70 / 93.70 (2,491.5 s) | 83.25 / 79.86 (2,726.6 s) |
 | `Hi-Patch` (`qianlima-lab/Hi-Patch` @ `ae3cb7c`) | 85.15 / 50.64 (1,841.6 s) | 91.12 / 51.53 (2,731.8 s) | **93.85 / 93.86** (4,223.8 s) | 79.97 / 76.16 (4,753.6 s) |
-| **`Ours-9D` (Default, 106K)** | 85.79 / 54.07 (39.3 s) | 93.07 / 59.58 (52.2 s) | 92.71 / 92.64 (31.1 s) | 84.13 / 81.19 (33.3 s) |
-| **`Ours-14D` (+PP & Dir, 107K)** | 85.77 / **54.17** (39.1 s) | **93.42 / 60.83** (51.3 s) | 92.67 / 92.59 (31.1 s) | **85.75 / 83.19** (33.5 s) |
+| **`Ours-9D` (Primary Ref., 106K)** | 85.79 / 54.07 (39.3 s) | 93.07 / 59.58 (52.2 s) | 92.71 / 92.64 (31.1 s) | 84.13 / 81.19 (33.3 s) |
+| **`Ours-14D` (+PP & Dir, 107K)** | 85.77 / **54.17** (39.1 s) | **93.42 / 60.83** (51.3 s) | 92.67 / 92.59 (31.1 s) | **85.79** / 83.23 (33.5 s) |
+| **`Ours-14D-NoGate` (106K)** | 85.98 / 53.82 | **93.42** / 59.92 | 92.37 / 92.25 | 85.09 / **83.97** |
+
+**Post-Hoc Probability Calibration (`results/calibration_and_unified_controls.json`):** Validation-fitted Platt scaling reduces weighted-BCE raw Brier scores (and ECE) for `Ours-9D` from `0.1579 -> 0.0896` (ECE `0.1882 -> 0.0208`) on P12-Disjoint and `0.1081 -> 0.0288` (ECE `0.1605 -> 0.0064`) on P19-Disjoint; validation-fitted temperature scaling reduces raw Brier on unweighted PAM from `0.1184 -> 0.1163` (ECE `0.0363 -> 0.0309`) on PAM-5F and `0.2579 -> 0.2487` (ECE `0.0935 -> 0.0743`) on PAM-LOSO.
 
 *P12 diagnostic exclusions (forecasting-native official repositories under-converging within the 20-epoch classification budget)*:
 - `t-PatchGNN` (`usail-hkust/t-PatchGNN` @ `939e0f5`): 77.92 +/- 8.98 AUROC / 40.36 +/- 13.43 AUPRC (757.2 s/fold; stalled near 68--69% val AUROC on 2/5 folds).
@@ -78,8 +83,8 @@ All convergent external baseline runs execute the unmodified core architectures 
 | `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4; Figs. 2--5; SemGroup, sensor dropout & attribution |
 | `scripts/run_p12_disjoint_and_pam_checks.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
 | `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
-| `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | Appendix B (Table B2), Online Resource Table S2, Figs. 3(b), 5(b) |
-| `scripts/run_branchb_shuffle_and_normte.py` | `results/branchb_shuffle_and_normte.json` | Appendix B (Table B2), Online Resource Table S2 |
+| `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
+| `scripts/run_calibration_and_unified_controls.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Online Resource Table S2; Figs. 2, 3(b), 5(a) |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -98,6 +103,7 @@ Run the built-in synthetic-data smoke checks and regenerate all five figures fro
 pip install -r requirements.txt
 python scripts/run_supplementary_controls.py --smoke_test
 python scripts/run_branchb_shuffle_and_normte.py --smoke_test
+python scripts/run_calibration_and_unified_controls.py --smoke_test
 python scripts/plot_paper_figures.py
 ```
 
@@ -105,7 +111,7 @@ Figures (`fig1`--`fig5` in `.pdf` and `.png`) are written to `./figures_reproduc
 
 ## Full GPU Reproduction
 
-Experiments were run in PyTorch on a single NVIDIA Tesla T4 GPU (16 GB VRAM) using FP16 mixed precision for MomentIntervalFormer backbones, FP32 accumulation for Branch B moment descriptors, and fold seeds `{43..47}` (5-fold CV) / `{42..49}` (8-fold LOSO):
+Each model run executed on a single NVIDIA Tesla T4 GPU (16 GB VRAM) using FP16 mixed precision for MomentIntervalFormer backbones, FP32 accumulation for Branch B moment descriptors, epoch-level `CosineAnnealingLR` + gradient-norm clipping at `1.0`, and fold seeds `{43..47}` (5-fold CV) / `{43..50}` (8-fold LOSO):
 
 ```bash
 # MomentIntervalFormer benchmarks & internal ablations (V0, Ours-9D, Ours-14D, SemGroup, dropout)
@@ -114,12 +120,17 @@ python scripts/run_main_benchmarks.py --data_root ./data > results/main_benchmar
 # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
 python scripts/run_p12_disjoint_and_pam_checks.py --data_root ./data --out_dir ./results
 
-# Matched 9-D Moment-MLP ablations & Fold-1 parity check
+# Matched 9-D Moment-MLP ablations
 python scripts/run_p12_disjoint_baselines_and_mlp.py --data_root ./data --out_dir ./results
 
-# Supplementary T4 internal controls (Appendix B, Table B2 & Fig. 5b)
-python scripts/run_supplementary_controls.py --blocks 1,2,4,5 --data_root ./data --out_dir ./results
-python scripts/run_branchb_shuffle_and_normte.py --data_root ./data --out_dir ./results
+# Unified calibration (Platt / Temperature Brier & ECE), P12 Ours-14D-NoGate, & Table B2 controls
+python scripts/run_calibration_and_unified_controls.py --data_root ./data --out_dir ./results
+
+# 5-fold P12 occlusion sensitivity (Fig. 5b)
+python scripts/run_supplementary_controls.py --blocks 5 --data_root ./data --out_dir ./results
+
+# Official external baseline runners accept --data_root, --out_dir, and --repo_root (or env vars IMTS_DATA_ROOT / IMTS_OUT_DIR / IMTS_REPO_ROOT)
+python scripts/official_baselines/run_official_p12_complete.py --data_root ./data --out_dir ./results --repo_root ./external_repos
 ```
 
 For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use `torch_geometric.utils.scatter` in place of compiled `torch_scatter`, and `SeFT` runs under TensorFlow 2.21 + `tf-keras` with `seft/models/__init__.py` skipping legacy TF1 `phased_lstm.py`.

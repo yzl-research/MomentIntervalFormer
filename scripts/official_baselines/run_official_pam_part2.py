@@ -30,10 +30,12 @@ from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
-SUMMARY_PATH = "/kaggle/working/official_pam_hipatch_results.json"
-OOF_PATH = "/kaggle/working/official_pam_hipatch_oof.npz"
-REPO_ROOT = "/tmp/official_repos"
-DATA_ROOT = "/tmp/imts_data"
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_hipatch_results.json")
+OOF_PATH = os.path.join(OUT_DIR, "official_pam_hipatch_oof.npz")
+REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
+DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
 PAM_CACHE = os.path.join(DATA_ROOT, "pam_no_subj.npz")
 
 OURS_PAM_REFS = {
@@ -487,8 +489,8 @@ def main():
     gpu0_tasks = [("PAM-NoOverlap", f, f, 42 + f) for f in range(1, 6)] + [("PAM-LOSO", 0, 0, 43), ("PAM-LOSO", 1, 1, 44)]
     gpu1_tasks = [("PAM-LOSO", f, f, 42 + f + 1) for f in range(2, 8)]
 
-    out0, out1 = "/kaggle/working/pam_hp_gpu0.json", "/kaggle/working/pam_hp_gpu1.json"
-    oof0, oof1 = "/kaggle/working/pam_hp_oof_gpu0.npz", "/kaggle/working/pam_hp_oof_gpu1.npz"
+    out0, out1 = os.path.join(OUT_DIR, "pam_hp_gpu0.json"), os.path.join(OUT_DIR, "pam_hp_gpu1.json")
+    oof0, oof1 = os.path.join(OUT_DIR, "pam_hp_oof_gpu0.npz"), os.path.join(OUT_DIR, "pam_hp_oof_gpu1.npz")
 
     if n_gpus >= 2:
         ctx = mp.get_context("spawn")
@@ -559,4 +561,23 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out_dir", type=str, default=None)
+    parser.add_argument("--repo_root", type=str, default=None)
+    parser.add_argument("--data_root", type=str, default=None)
+    args, _ = parser.parse_known_args()
+    if args.out_dir:
+        OUT_DIR = args.out_dir
+        os.environ["IMTS_OUT_DIR"] = OUT_DIR
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_hipatch_results.json")
+        OOF_PATH = os.path.join(OUT_DIR, "official_pam_hipatch_oof.npz")
+    if args.repo_root:
+        REPO_ROOT = args.repo_root
+        os.environ["IMTS_REPO_ROOT"] = REPO_ROOT
+    if args.data_root:
+        DATA_ROOT = args.data_root
+        PAM_CACHE = os.path.join(DATA_ROOT, "pam_no_subj.npz")
+        os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
+    os.makedirs(OUT_DIR, exist_ok=True)
     main()

@@ -47,7 +47,7 @@ def paired_vs_ours9d(raw1, raw2):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run patient-disjoint P12 baselines and matched 9-D MLP ablations.")
+    parser = argparse.ArgumentParser(description="Run record-disjoint P12 matched 9-D MLP ablations.")
     parser.add_argument("--data_root", type=str, default="./data")
     parser.add_argument("--out_dir", type=str, default="./results")
     args = parser.parse_args()
@@ -63,7 +63,7 @@ def main():
     }
     save_json(out_path, summary)
 
-    print("=== P12 Patient-Disjoint Fold-1 Parity Check (Ours-9D) ===", flush=True)
+    print("=== P12 Record-Disjoint Fold-1 Parity Check (Ours-9D) ===", flush=True)
     tr, va, te, di, ds = load_p12_disjoint(1, data_root=args.data_root)
     seed_everything(43)
     m_chk = MomentIntervalFormer(di, ds, 1, mom_dim=9, use_gate=True, use_chan_attn=True).to(dev)
@@ -138,7 +138,7 @@ def main():
         summary["official_p12_mlp_9d"][mname] = res
         save_json(out_path, summary)
 
-    print("\n=== Matched 9-D Moment-MLP (Patient-Disjoint P12 5-Fold) ===", flush=True)
+    print("\n=== Matched 9-D Moment-MLP (Record-Disjoint P12 5-Fold) ===", flush=True)
     for mname, fn in mlp_specs:
         m1_l, m2_l, t_l = [], [], []
         n_params = None

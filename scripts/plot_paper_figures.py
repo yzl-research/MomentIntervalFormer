@@ -42,6 +42,7 @@ OFF_P19_P1_JSON = OFF_DIR / "official_p19_part1_results.json"
 OFF_P19_P2_JSON = OFF_DIR / "official_p19_hipatch_results.json"
 OFF_PAM_P1_JSON = OFF_DIR / "official_pam_part1_results.json"
 OFF_PAM_P2_JSON = OFF_DIR / "official_pam_hipatch_results.json"
+CAL_JSON = RESULTS_DIR / "calibration_and_unified_controls.json"
 
 
 @contextmanager
@@ -562,7 +563,7 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
         return [rep]
 
 
-def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
+def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, Any], cal_res: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
     """Assemble the complete 4-dataset x 5-official-repository benchmark dictionary."""
     p12_c = json.loads(OFF_P12_COMP_JSON.read_text(encoding="utf-8"))
     p12_s = json.loads(OFF_P12_SEFT_JSON.read_text(encoding="utf-8"))
@@ -578,10 +579,18 @@ def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, A
         if m:
             ctrl_secs[(m.group(1), m.group(2))] = float(m.group(3))
 
-    def _ctrl_entry(ds_key: str, mk: str) -> dict[str, Any]:
-        e = dict(main_res["main"][(mk, ds_key)])
-        e["sec_per_fold"] = ctrl_secs[(mk, ds_key)]
-        return e
+    def _cal_entry(ds_cal: str, mk: str, ds_log: str | None = None, s2_entry: dict[str, Any] | None = None) -> dict[str, Any]:
+        e = cal_res["part_a"][ds_cal][mk]
+        sec = s2_entry["sec_per_fold"] if s2_entry is not None else ctrl_secs.get((mk, ds_log or ds_cal), e["sec"])
+        return {
+            "m1": e["m1"],
+            "s1": e["m1_std"],
+            "m2": e["m2"],
+            "s2": e["m2_std"],
+            "raw1": e["raw_m1"],
+            "raw2": e["raw_m2"],
+            "sec_per_fold": sec,
+        }
 
     return {
         "P12-Disjoint": {
@@ -595,35 +604,35 @@ def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, A
             "Ours-14D": disjoint_res["p12_disjoint"]["Ours-14D"],
         },
         "P19-Disjoint": {
-            "V0": _ctrl_entry("P19", "V0"),
+            "V0": _cal_entry("P19-Disjoint", "V0", "P19"),
             "SeFT": p19_1["models"]["SeFT-Official"],
             "mTAND": p19_1["models"]["mTAND-Official+Static"],
             "Raindrop_v2": p19_1["models"]["Raindrop_v2-Aligned"],
             "Warpformer": p19_1["models"]["Warpformer-Official+Static"],
             "Hi-Patch": p19_2["models"]["Hi-Patch-Official"],
-            "Ours-9D": _ctrl_entry("P19", "Ours-9D"),
-            "Ours-14D": _ctrl_entry("P19", "Ours-14D"),
+            "Ours-9D": _cal_entry("P19-Disjoint", "Ours-9D", "P19"),
+            "Ours-14D": _cal_entry("P19-Disjoint", "Ours-14D", "P19"),
         },
         "PAM-NoOverlap": {
-            "V0": _ctrl_entry("PAM-NoOverlap", "V0"),
+            "V0": _cal_entry("PAM-NoOverlap", "V0", "PAM-NoOverlap"),
             "SeFT": pam_1["datasets"]["PAM-NoOverlap"]["SeFT-Official"],
             "mTAND": pam_1["datasets"]["PAM-NoOverlap"]["mTAND-Official"],
             "Raindrop_v2": pam_1["datasets"]["PAM-NoOverlap"]["Raindrop_v2-Aligned"],
             "Warpformer": pam_1["datasets"]["PAM-NoOverlap"]["Warpformer-Official"],
             "Hi-Patch": pam_2["datasets"]["PAM-NoOverlap"]["Hi-Patch-Official"],
-            "Ours-9D": _ctrl_entry("PAM-NoOverlap", "Ours-9D"),
-            "Ours-14D": _ctrl_entry("PAM-NoOverlap", "Ours-14D"),
+            "Ours-9D": _cal_entry("PAM-NoOverlap", "Ours-9D", "PAM-NoOverlap"),
+            "Ours-14D": _cal_entry("PAM-NoOverlap", "Ours-14D", "PAM-NoOverlap"),
         },
         "PAM-LOSO": {
-            "V0": _ctrl_entry("PAM-LOSO", "V0"),
+            "V0": _cal_entry("PAM-LOSO", "V0", "PAM-LOSO"),
             "SeFT": pam_1["datasets"]["PAM-LOSO"]["SeFT-Official"],
             "mTAND": pam_1["datasets"]["PAM-LOSO"]["mTAND-Official"],
             "Raindrop_v2": pam_1["datasets"]["PAM-LOSO"]["Raindrop_v2-Aligned"],
             "Warpformer": pam_1["datasets"]["PAM-LOSO"]["Warpformer-Official"],
             "Hi-Patch": pam_2["datasets"]["PAM-LOSO"]["Hi-Patch-Official"],
-            "Ours-9D": _ctrl_entry("PAM-LOSO", "Ours-9D"),
-            "Ours-14D-NoGate": _ctrl_entry("PAM-LOSO", "Ours-14D-NoGate"),
-            "Ours-14D": _ctrl_entry("PAM-LOSO", "Ours-14D"),
+            "Ours-9D": _cal_entry("PAM-LOSO", "Ours-9D", "PAM-LOSO"),
+            "Ours-14D-NoGate": _cal_entry("PAM-LOSO", "Ours-14D-NoGate", "PAM-LOSO"),
+            "Ours-14D": _cal_entry("PAM-LOSO", "Ours-14D", "PAM-LOSO"),
         },
     }
 
@@ -640,7 +649,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
         specs = [
             (
                 axes[0, 0],
-                "(a) Patient-Disjoint P12 (5-Fold, 0% Overlap)",
+                "(a) Record-Disjoint P12 (5-Fold, 0% Overlap)",
                 "AUPRC (%)",
                 labels_p12_p19,
                 [official["P12-Disjoint"][k]["m2"] for k in models],
@@ -650,13 +659,13 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
             ),
             (
                 axes[0, 1],
-                "(b) Patient-Disjoint P19 (5-Fold, 0% Overlap)",
+                "(b) Record-Disjoint P19 (5-Fold, 0% Overlap)",
                 "AUPRC (%)",
                 labels_p12_p19,
                 [official["P19-Disjoint"][k]["m2"] for k in models],
                 [official["P19-Disjoint"][k]["s2"] for k in models],
                 (23.0, 68.5),
-                "Ours-14D: $p_{\\mathrm{Holm}} \\leq 0.031$\nvs. all 5 official repos (+3.46% to +33.46%)",
+                "Ours-9D ($m=6$ Holm): $p_{\\mathrm{Holm}} \\leq 0.041$\nvs. Hi-Patch, Raindrop_v2, mTAND; ns vs. SeFT, Warpformer",
             ),
             (
                 axes[1, 0],
@@ -742,7 +751,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
         )
         ax_t.text(
             0.02, 0.03,
-            "Speedups vs. Ours:\nP12: 2.6x–46.9x | P19: 3.6x–53.3x\nPAM-LOSO: 2.3x–141.9x",
+            "Speedups vs. Ours-9D:\nP12: 2.6x–46.9x | P19: 3.5x–52.3x\nPAM-LOSO: 2.4x–142.8x",
             transform=ax_t.transAxes, ha="left", va="bottom", fontsize=5.4, color="#1F2937",
             bbox=dict(boxstyle="round,pad=0.18", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
         )
@@ -777,13 +786,13 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
 
 def build_fig3_ablation(
     main_res: dict[str, Any],
-    supp_res: dict[str, Any],
+    cal_res: dict[str, Any],
     mlp_base_res: dict[str, Any],
 ) -> list[dict[str, Any]]:
     sem = main_res["sem"]
     p12_main = main_res["main"]
     mlp_off = mlp_base_res["official_p12_mlp_9d"]
-    b1 = supp_res["blocks"]["block1_norm_2x2"]
+    b1 = cal_res["part_b"]["P12-Disjoint"]
 
     with style_context("default", palette_name="okabe_ito_on_white"):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_WIDTH_IN, 2.72), layout="constrained")
@@ -813,7 +822,10 @@ def build_fig3_ablation(
                      fontweight="bold" if xi == len(x1) - 1 else "normal")
 
         ax1.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
-        ax1.text(8.45, 50.45, "V0 = 50.22%", ha="right", va="bottom", fontsize=5.7, color="#475569")
+        ax1.text(
+            8.45, 50.65, "V0 = 50.22%", ha="right", va="bottom", fontsize=5.7, color="#475569",
+            bbox=dict(boxstyle="square,pad=0.16", facecolor="white", edgecolor="none", alpha=1.0), zorder=6,
+        )
         sem_handles = [
             plt.Line2D([0], [0], marker="o", color=OKABE_ITO["blue"], linestyle="none", markersize=4.5, label="Timing only"),
             plt.Line2D([0], [0], marker="s", color=OKABE_ITO["bluish_green"], linestyle="none", markersize=4.5, label="Value/Density"),
@@ -841,14 +853,14 @@ def build_fig3_ablation(
         ax1.set_title("(a) 14-D Semantic Subsets (Official 5-Split)", fontsize=7.8, fontweight="bold", loc="left")
         ax1.grid(axis="y", linestyle="--", alpha=0.35)
 
-        # Panel (b): 2x2 Patient-Disjoint Norm Grid + Official-Split Component Variants (3-color semantic scheme)
+        # Panel (b): 2x2 Record-Disjoint Norm Grid + Official-Split Component Variants (3-color semantic scheme)
         ctrl_blue = OKABE_ITO["blue"]
         b_items = [
-            # Patient-disjoint 2x2 grid
-            ("PreNorm (Disj.)", b1["PreNorm_NoInputLN (Ours-9D)"]["m2"], b1["PreNorm_NoInputLN (Ours-9D)"]["s2"], ctrl_blue, "o"),
-            ("PreNorm+InLN (Disj.)", b1["PreNorm_InputLN (ValNorm)"]["m2"], b1["PreNorm_InputLN (ValNorm)"]["s2"], ctrl_blue, "o"),
-            ("PostNorm (Disj.)†", b1["PostNorm_NoInputLN"]["m2"], b1["PostNorm_NoInputLN"]["s2"], OKABE_ITO["bluish_green"], "s"),
-            ("PostNorm+InLN (Disj.)", b1["PostNorm_InputLN"]["m2"], b1["PostNorm_InputLN"]["s2"], ctrl_blue, "^"),
+            # Unified per-epoch clipped 2x2 grid
+            ("PreNorm (Disj.)", b1["PreNorm-NoInputLN"]["m2"], b1["PreNorm-NoInputLN"]["m2_std"], ctrl_blue, "o"),
+            ("PreNorm+InLN (Disj.)", b1["PreNorm-InputLN"]["m2"], b1["PreNorm-InputLN"]["m2_std"], ctrl_blue, "o"),
+            ("PostNorm (Disj.)", b1["PostNorm-NoInputLN"]["m2"], b1["PostNorm-NoInputLN"]["m2_std"], OKABE_ITO["bluish_green"], "s"),
+            ("PostNorm+InLN (Disj.)", b1["PostNorm-InputLN"]["m2"], b1["PostNorm-InputLN"]["m2_std"], ctrl_blue, "^"),
             # Official 5-split controlled ablations
             ("V0 (Branch A)", p12_main[("V0", "P12")]["m2"], p12_main[("V0", "P12")]["s2"], "#64748B", "o"),
             ("9D-MLP-NoGate", mlp_off["Moment-MLP-9D-NoGate"]["m2"], mlp_off["Moment-MLP-9D-NoGate"]["s2"], ctrl_blue, "o"),
@@ -861,7 +873,10 @@ def build_fig3_ablation(
         x2 = np.array([0, 1, 2, 3, 4.4, 5.4, 6.4, 7.4, 8.4, 9.4])
         ax2.axvspan(-0.75, 3.7, facecolor="#F8FAFC", edgecolor="none", zorder=0)
         ax2.hlines(50.22, 3.7, 10.15, colors="#64748B", linestyles="--", linewidths=0.9, zorder=1)
-        ax2.text(10.05, 50.42, "V0 = 50.22%", ha="right", va="bottom", fontsize=5.6, color="#475569")
+        ax2.text(
+            10.05, 50.65, "V0 = 50.22%", ha="right", va="bottom", fontsize=5.6, color="#475569",
+            bbox=dict(boxstyle="square,pad=0.16", facecolor="white", edgecolor="none", alpha=1.0), zorder=6,
+        )
 
         for xi, (lbl, mu, sd, col, mk) in zip(x2, b_items):
             ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.2, capsize=2.5, markersize=4.8, zorder=3)
@@ -870,7 +885,7 @@ def build_fig3_ablation(
 
         ax2.axvline(3.7, color="#64748B", linestyle=":", linewidth=0.95, zorder=2)
         ax2.set_xlim(-0.75, 10.15)
-        ax2.text(1.5, 63.1, "Disjoint 2$\\times$2 Norm Grid\n(PreNorm InLN: $p_t=0.91$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
+        ax2.text(1.5, 63.1, "Disjoint 2$\\times$2 Norm Grid\n(PreNorm InLN: $p_t=0.89$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
         ax2.text(6.9, 63.1, "Official 5-Split Components\n(9D-MLP-Gated vs. 9D: $p_t=0.0058$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
         ax2.set_xticks(x2)
         ax2.set_xticklabels([x[0] for x in b_items], rotation=32, ha="right", fontsize=6.5)
@@ -1054,7 +1069,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_loso.text(
             0.03,
             0.03,
-            "Ours-14D vs. mTAND: $p_{\\mathrm{Holm}}=0.031$\n(all other 4 official + V0: $p_{\\mathrm{Holm}} \\geq 0.059$, $n=8$)",
+            "Ours-9D vs. mTAND: $p_{\\mathrm{Holm}}=0.045$\n(all other 4 official + V0 ns, $n=8$)",
             transform=ax_loso.transAxes,
             ha="left",
             va="bottom",
@@ -1063,7 +1078,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
             bbox=dict(boxstyle="round,pad=0.22", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.6),
         )
 
-        # --- Panel (b): 5-Fold Patient-Disjoint P12 Occlusion (Missingness-Aware vs Value-Only) ---
+        # --- Panel (b): 5-Fold Record-Disjoint P12 Occlusion (Missingness-Aware vs Value-Only) ---
         c_ma = OKABE_ITO["vermillion"]
         c_vo = OKABE_ITO["blue"]
         h = 0.34
@@ -1149,12 +1164,13 @@ def main() -> None:
     disjoint_res = json.loads(DISJOINT_JSON.read_text(encoding="utf-8"))
     supp_res = json.loads(SUPP_JSON.read_text(encoding="utf-8"))
     mlp_base_res = json.loads(MLP_BASELINES_JSON.read_text(encoding="utf-8"))
-    official = load_official_benchmarks(main_res, disjoint_res)
+    cal_res = json.loads(CAL_JSON.read_text(encoding="utf-8"))
+    official = load_official_benchmarks(main_res, disjoint_res, cal_res)
 
     reports = []
     reports.extend(build_fig1_architecture())
     reports.extend(build_fig2_benchmarks(official))
-    reports.extend(build_fig3_ablation(main_res, supp_res, mlp_base_res))
+    reports.extend(build_fig3_ablation(main_res, cal_res, mlp_base_res))
     reports.extend(build_fig4_dropout(main_res, mlp_base_res))
     reports.extend(build_fig5_loso_and_occlusion(official, supp_res))
 

@@ -2,7 +2,7 @@
 """Main MomentIntervalFormer benchmark and internal ablation runner.
 
 Evaluates MomentIntervalFormer variants (V0, Ours-9D, Ours-14D-NoGate, Ours-14D)
-across P12 (official 5 splits), P19 (patient-disjoint 5-fold CV), PAM-NoOverlap
+across P12 (official 5 splits), P19 (record-disjoint 5-fold CV), PAM-NoOverlap
 (window-disjoint 5-fold CV), and 8-fold LOSO PAM, followed by P12 14-D semantic
 subsets, architectural ablations, without-replacement sensor dropout, and
 channel-occlusion attribution. (Official external repository runners live in

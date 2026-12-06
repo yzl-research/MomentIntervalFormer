@@ -29,10 +29,12 @@ from torch.utils.data import DataLoader, TensorDataset
 
 T_START = time.time()
 MAX_TOTAL_MIN = 280.0
-SUMMARY_PATH = "/kaggle/working/official_tpatchgnn_results.json"
-OOF_PATH = "/kaggle/working/official_tpatchgnn_oof.npz"
-REPO_ROOT = "/tmp/official_repos"
-DATA_ROOT = "/tmp/imts_data"
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_tpatchgnn_results.json")
+OOF_PATH = os.path.join(OUT_DIR, "official_tpatchgnn_oof.npz")
+REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
+DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
 
 OURS9D_DISJOINT_REF = {
     "raw1": [85.2508, 86.3180, 85.6586, 86.1245, 85.6082],
@@ -713,4 +715,22 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out_dir", type=str, default=None)
+    parser.add_argument("--repo_root", type=str, default=None)
+    parser.add_argument("--data_root", type=str, default=None)
+    args, _ = parser.parse_known_args()
+    if args.out_dir:
+        OUT_DIR = args.out_dir
+        os.environ["IMTS_OUT_DIR"] = OUT_DIR
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_tpatchgnn_results.json")
+        OOF_PATH = os.path.join(OUT_DIR, "official_tpatchgnn_oof.npz")
+    if args.repo_root:
+        REPO_ROOT = args.repo_root
+        os.environ["IMTS_REPO_ROOT"] = REPO_ROOT
+    if args.data_root:
+        DATA_ROOT = args.data_root
+        os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
+    os.makedirs(OUT_DIR, exist_ok=True)
     main()

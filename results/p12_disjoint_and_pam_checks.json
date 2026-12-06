@@ -86,57 +86,10 @@
         58.5
       ],
       "sec_per_fold": 39.1
-    },
-    "SeFT-Full": {
-      "raw1": [
-        83.526,
-        85.207,
-        82.5806,
-        84.4924,
-        83.4322
-      ],
-      "raw2": [
-        45.4483,
-        51.5254,
-        44.8133,
-        51.5228,
-        49.0591
-      ],
-      "m1": 83.85,
-      "s1": 1.02,
-      "ci1": [
-        82.58,
-        85.11
-      ],
-      "m2": 48.47,
-      "s2": 3.22,
-      "ci2": [
-        44.47,
-        52.47
-      ],
-      "sec_per_fold": 61.8
     }
   },
   "lr_sensitivity_pam_f1": {
     "5e-04": {
-      "SeFT-Full": {
-        "val_acc": 88.55,
-        "test_acc": 88.55,
-        "test_f1": 88.29,
-        "sec": 76.9
-      },
-      "Warpformer-Full": {
-        "val_acc": 85.5,
-        "test_acc": 87.4,
-        "test_f1": 87.31,
-        "sec": 40.1
-      },
-      "tPatchGNN-Full": {
-        "val_acc": 88.93,
-        "test_acc": 90.08,
-        "test_f1": 90.09,
-        "sec": 37.4
-      },
       "Ours-9D": {
         "val_acc": 92.75,
         "test_acc": 92.75,
@@ -145,24 +98,6 @@
       }
     },
     "2e-03": {
-      "SeFT-Full": {
-        "val_acc": 91.6,
-        "test_acc": 92.94,
-        "test_f1": 93.02,
-        "sec": 83.5
-      },
-      "Warpformer-Full": {
-        "val_acc": 91.6,
-        "test_acc": 92.56,
-        "test_f1": 92.44,
-        "sec": 38.3
-      },
-      "tPatchGNN-Full": {
-        "val_acc": 91.6,
-        "test_acc": 91.03,
-        "test_f1": 91.25,
-        "sec": 37.3
-      },
       "Ours-9D": {
         "val_acc": 92.75,
         "test_acc": 93.89,
@@ -252,12 +187,6 @@
       "d_auroc": 0.04,
       "pt_auprc": 0.8415,
       "d_auprc": -0.1
-    },
-    "SeFT-Full": {
-      "pt_auroc": 0.0042,
-      "d_auroc": 2.63,
-      "pt_auprc": 0.0002,
-      "d_auprc": 6.13
     }
   }
 }

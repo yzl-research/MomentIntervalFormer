@@ -38,14 +38,16 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
 T_START = time.time()
-SUMMARY_PATH = "/kaggle/working/official_p19_part1_results.json"
-OOF_PATH = "/kaggle/working/official_p19_part1_oof.npz"
-CHECK0_PATH = "/tmp/p19_check0.json"
-SHAS_PATH = "/tmp/p19_repo_shas.json"
-SEFT_JSON = "/kaggle/working/p19_seft.json"
-SEFT_OOF = "/kaggle/working/p19_oof_seft.npz"
-REPO_ROOT = "/tmp/official_repos"
-DATA_ROOT = "/tmp/imts_data"
+OUT_DIR = os.environ.get("IMTS_OUT_DIR") or ("/kaggle/working" if os.path.isdir("/kaggle/working") else "./results/official_baselines")
+WORK_DIR = os.environ.get("IMTS_WORK_DIR") or ("/tmp" if os.path.isdir("/kaggle/working") else os.path.join(OUT_DIR, ".cache"))
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_part1_results.json")
+OOF_PATH = os.path.join(OUT_DIR, "official_p19_part1_oof.npz")
+CHECK0_PATH = os.path.join(WORK_DIR, "p19_check0.json")
+SHAS_PATH = os.path.join(WORK_DIR, "p19_repo_shas.json")
+SEFT_JSON = os.path.join(OUT_DIR, "p19_seft.json")
+SEFT_OOF = os.path.join(OUT_DIR, "p19_oof_seft.npz")
+REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
+DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
 P19_CACHE = os.path.join(DATA_ROOT, "p19_cache.npz")
 SEEDS = [43, 44, 45, 46, 47]
 
@@ -1287,8 +1289,8 @@ def main_driver():
         print(f"[!] SeFT subprocess failed:\n{seft_err}", flush=True)
 
     # Phase C: Dual-GPU T4x2 PyTorch spawn workers (parent never initializes CUDA)
-    out0, out1 = "/kaggle/working/p19_gpu0.json", "/kaggle/working/p19_gpu1.json"
-    oof0, oof1 = "/kaggle/working/p19_oof_gpu0.npz", "/kaggle/working/p19_oof_gpu1.npz"
+    out0, out1 = os.path.join(OUT_DIR, "p19_gpu0.json"), os.path.join(OUT_DIR, "p19_gpu1.json")
+    oof0, oof1 = os.path.join(OUT_DIR, "p19_oof_gpu0.npz"), os.path.join(OUT_DIR, "p19_oof_gpu1.npz")
 
     if n_gpus >= 2:
         ctx = mp.get_context("spawn")
@@ -1387,7 +1389,30 @@ def main_driver():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--phase", choices=["driver", "check0", "seft"], default="driver")
+    parser.add_argument("--out_dir", type=str, default=None)
+    parser.add_argument("--repo_root", type=str, default=None)
+    parser.add_argument("--data_root", type=str, default=None)
     args = parser.parse_args()
+    if args.out_dir:
+        OUT_DIR = args.out_dir
+        WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
+        os.environ["IMTS_OUT_DIR"] = OUT_DIR
+        os.environ["IMTS_WORK_DIR"] = WORK_DIR
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_part1_results.json")
+        OOF_PATH = os.path.join(OUT_DIR, "official_p19_part1_oof.npz")
+        CHECK0_PATH = os.path.join(WORK_DIR, "p19_check0.json")
+        SHAS_PATH = os.path.join(WORK_DIR, "p19_repo_shas.json")
+        SEFT_JSON = os.path.join(OUT_DIR, "p19_seft.json")
+        SEFT_OOF = os.path.join(OUT_DIR, "p19_oof_seft.npz")
+    if args.repo_root:
+        REPO_ROOT = args.repo_root
+        os.environ["IMTS_REPO_ROOT"] = REPO_ROOT
+    if args.data_root:
+        DATA_ROOT = args.data_root
+        P19_CACHE = os.path.join(DATA_ROOT, "p19_cache.npz")
+        os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
+    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(WORK_DIR, exist_ok=True)
     if args.phase == "check0":
         run_phase_check0()
     elif args.phase == "seft":
