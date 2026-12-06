@@ -117,8 +117,8 @@ class MomentIntervalFormer(nn.Module):
         self.head = nn.Sequential(nn.Linear(in_head, 64), nn.GELU(), nn.Dropout(dropout), nn.Linear(64, num_classes))
 
     @staticmethod
-    def compute_descriptors(x, m, t, step_valid, shrink_rho=False):
-        """Compute 14-D per-channel descriptors over observed entries in float32."""
+    def compute_descriptors(x, m, t, step_valid, shrink_rho=False, return_9d=False):
+        """Compute 9-D or 14-D per-channel descriptors over observed entries in float32."""
         dev_type = "cuda" if x.is_cuda else "cpu"
         with torch.amp.autocast(dev_type, enabled=False):
             xf, mf, tf = x.float(), m.float(), t.float()
@@ -150,6 +150,11 @@ class MomentIntervalFormer(nn.Module):
             t_end = torch.where(step_valid, tf, 0.0).max(dim=1).values.clamp(min=1.0).unsqueeze(1)
             recency = torch.where(has1, (t_end - t_last) / t_end, 1.0).clamp(0.0, 1.0)
             obs_span = torch.where(has2, (t_last - t_first) / t_end, 0.0).clamp(0.0, 1.0)
+            if return_9d:
+                return torch.stack(
+                    [obs_rate, log_cnt, obs_mean, obs_std, obs_min, obs_max, last_val, recency, obs_span],
+                    dim=-1,
+                )
 
             prev_idx = torch.cummax(torch.where(mf > 0.5, idx, -1), dim=1).values
             prev_shift = torch.cat(
@@ -282,10 +287,10 @@ class MomentIntervalFormer(nn.Module):
             else:
                 x_b, m_b, sv_b = x, m, sv
 
-            desc = self.compute_descriptors(x_b, m_b, t, sv_b, shrink_rho=self.shrink_rho)
-            if self.mom_dim == 9:
-                desc = desc[:, :, :9]
-            elif self.keep_mask is not None:
+            desc = self.compute_descriptors(
+                x_b, m_b, t, sv_b, shrink_rho=self.shrink_rho, return_9d=(self.mom_dim == 9)
+            )
+            if self.mom_dim != 9 and self.keep_mask is not None:
                 desc = desc * self.keep_mask.view(1, 1, 14)
             desc = desc.to(h.dtype)
             zc = self.mom_proj(desc) + self.chan_embed

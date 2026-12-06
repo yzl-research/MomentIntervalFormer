@@ -136,6 +136,13 @@ python scripts/official_baselines/run_official_p12_complete.py --data_root ./dat
 
 For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use `torch_geometric.utils.scatter` in place of compiled `torch_scatter`, and `SeFT` runs under TensorFlow 2.21 + `tf-keras` with `seft/models/__init__.py` skipping legacy TF1 `phased_lstm.py`.
 
+## Log Provenance & Supplementary Notes
+
+- **`Ours-14D-NoGate` PAM-LOSO cross-log provenance**: Folds `0, 1, 2, 4, 5, 6, 7` match bit-for-bit to four decimals between `results/main_benchmarks_log.txt` (`84.27±7.35% Acc / 82.96±8.98% Macro-F1`, `33.2 s/fold`) and `results/calibration_and_unified_controls.json` (`85.09±7.84% Acc / 83.97±9.49% Macro-F1`, `34.0 s/fold`); only Fold 3 (`seed=46`) shifted from `85.29% / 83.58%` to `91.89% / 91.64%` due to CUDA FP16 nondeterminism changing validation early stopping on that single-subject fold. Similarly, `Ours-14D` differs by `<=0.04%` (`85.75%/83.19%` vs. `85.79%/83.23%`).
+- **External calibration columns (`--`)**: External baseline scripts saved test-fold out-of-fold predictions (`*.npz`) without storing validation-split logits, so leakage-free validation-fitted Platt and temperature calibration are reported strictly across internal models.
+- **`block4_pam_bursty` in `supplementary_controls.json`**: Marked `"status": "skipped"`; the Markov bursty-mask helper in `moment_interval_former/data.py` is exercised in CPU `--smoke_test` sanity checks, while all reported PAMAP2 benchmarks evaluate 60% uniform missingness.
+- **Online Resource 1 (`Tables S1–S2`)**: Submitted as Electronic Supplementary Material alongside the manuscript.
+
 ## License
 
 Released under the [MIT License](LICENSE).

@@ -882,8 +882,14 @@ def build_fig3_ablation(
 
         ax2.axvline(3.7, color="#64748B", linestyle=":", linewidth=0.95, zorder=2)
         ax2.set_xlim(-0.75, 10.15)
-        ax2.text(1.5, 63.1, "Disjoint 2$\\times$2 Norm Grid\n(PreNorm InLN: $p_t=0.89$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
-        ax2.text(6.9, 63.1, "Official 5-Split Components\n(9D-MLP-Gated vs. 9D: $p_t=0.0058$)", ha="center", va="top", fontsize=5.9, color="#1F2937")
+        ax2.text(1.5, 63.25, "Disjoint 5-Fold: 2$\\times$2 Norm Grid\n(PreNorm InLN: $p_t=0.89$)", ha="center", va="top", fontsize=5.8, color="#1F2937")
+        ax2.text(6.9, 63.25, "Official 5-Split: Components\n(9D-MLP-Gated vs. 9D: $p_t=0.0058$)", ha="center", va="top", fontsize=5.8, color="#1F2937")
+        ax2.text(
+            3.7, 59.55, "Separate P12 splits\n(do not cross-compare)",
+            ha="center", va="center", fontsize=5.0, color="#475569",
+            bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#CBD5E1", alpha=1.0),
+            zorder=6,
+        )
         b_handles = [
             plt.Line2D([0], [0], marker="s", color=grid_sky, linestyle="none", markersize=4.3, label="Disjoint 2$\\times$2 Norm"),
             plt.Line2D([0], [0], marker="o", color="#64748B", linestyle="none", markersize=4.3, label="V0 (Branch A)"),
@@ -905,7 +911,7 @@ def build_fig3_ablation(
         ax2.set_xticks(x2)
         ax2.set_xticklabels([x[0] for x in b_items], rotation=32, ha="right", fontsize=6.5)
         ax2.set_ylim(ylim)
-        ax2.set_title("(b) Normalization Grid & Architectural Components", fontsize=7.8, fontweight="bold", loc="left")
+        ax2.set_title("(b) Separate-Split Ablations (Disjoint | Official)", fontsize=7.8, fontweight="bold", loc="left")
         ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
         rep = save_figure(fig, OUT_DIR / "fig3_p12_ablation", formats=("pdf", "eps", "png"), dpi=600)
