@@ -80,12 +80,12 @@ All external baseline runs execute the unmodified core architectures from five c
 
 | Script | Result Log | Manuscript Sections & Figures |
 | :--- | :--- | :--- |
-| `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Tables 1, 2, 4, A1, B1, B3; Figs. 2, 5(a); Online Resource Table S1 |
+| `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Tables 1, 2, 4, A1, B1, B3; Figs. 2, 5(a) |
 | `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4; Figs. 2--5; SemGroup, sensor dropout & attribution |
 | `scripts/run_p12_disjoint_and_pam_checks.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
 | `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
 | `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
-| `scripts/run_calibration_and_unified_controls.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Online Resource Table S2; Figs. 2, 3(b), 5(a) |
+| `scripts/run_calibration_and_unified_controls.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 3(b), 5(a) |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -143,7 +143,6 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 - **`block4_pam_bursty` in `supplementary_controls.json`**: Marked `"status": "skipped"`; the Markov bursty-mask helper in `moment_interval_former/data.py` is exercised in CPU `--smoke_test` sanity checks, while all reported PAMAP2 benchmarks evaluate 60% uniform missingness.
 - **`Raindrop_v2` PAM parameter count (`150.0M`)**: Reflects its upstream classifier flattening sequence features across all $T=600$ PAM steps.
 - **Early prototyping entries in `results/main_benchmarks_log.txt`**: That log retains early internal baseline prototyping output lines (`SeFT-Full`, `Raindrop-Full`, etc.) from preliminary runs; none of those prototype lines are used in the manuscript, where all external baseline numbers come verbatim from `results/official_baselines/`.
-- **Online Resource 1 (`Tables S1–S2`)**: Submitted as Electronic Supplementary Material alongside the manuscript.
 
 ## License
 
