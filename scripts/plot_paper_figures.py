@@ -818,14 +818,15 @@ def build_fig3_ablation(
             ax1.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.8,
                      fontweight="bold" if xi == len(x1) - 1 else "normal")
 
-        ax1.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
+        v0_p12 = float(p12_main[("V0", "P12")]["m2"])
+        ax1.axhline(v0_p12, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
         sem_handles = [
             plt.Line2D([0], [0], marker="o", color=PALETTE["blue"], linestyle="none", markersize=4.2, label="Density / Timing"),
             plt.Line2D([0], [0], marker="s", color=PALETTE["bluish_green"], linestyle="none", markersize=4.2, label="Value moments"),
             plt.Line2D([0], [0], marker="^", color=PALETTE["sky_blue"], linestyle="none", markersize=4.2, label="9D–12D Mask"),
             plt.Line2D([0], [0], marker="v", color=PALETTE["orange"], linestyle="none", markersize=4.2, label="14D Mask (+Dir)"),
             plt.Line2D([0], [0], marker="D", color=PALETTE["vermillion"], linestyle="none", markersize=4.2, label="Ours-9D"),
-            plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label="V0 = 50.22%"),
+            plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label=f"V0 = {v0_p12:.2f}%"),
         ]
         ax1.legend(
             handles=sem_handles, loc="upper left", ncol=2, fontsize=6.5,
@@ -856,12 +857,12 @@ def build_fig3_ablation(
             y_off = 1.35 if xi == 3 else 0.30
             ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.0,
                      fontweight="bold" if "Default" in lbl else "normal")
-        ax2.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
+        ax2.axhline(v0_p12, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
         c_handles = [
             plt.Line2D([0], [0], marker="o", color="#64748B", linestyle="none", markersize=4.2, label="V0"),
             plt.Line2D([0], [0], marker="^", color=PALETTE["blue"], linestyle="none", markersize=4.2, label="Moment-MLP"),
             plt.Line2D([0], [0], marker="D", color=PALETTE["vermillion"], linestyle="none", markersize=4.2, label="Ours-9D"),
-            plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label="V0 = 50.22%"),
+            plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label=f"V0 = {v0_p12:.2f}%"),
         ]
         ax2.legend(
             handles=c_handles, loc="upper left", ncol=2, fontsize=6.5,
