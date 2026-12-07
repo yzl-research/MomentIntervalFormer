@@ -1,0 +1,494 @@
+{
+  "meta": {
+    "precision": "FP32 (use_amp=False)",
+    "optimizer": "AdamW(lr=1e-3, wd=1e-3) + per-epoch CosineAnnealingLR(eta_min=1e-5) + grad_clip=1.0",
+    "gpu_count": 2,
+    "gpu_name": "Tesla T4",
+    "elapsed_min": 24.73
+  },
+  "default_fp32": {
+    "P12-Disjoint": {
+      "n_folds": 5,
+      "params": 106369,
+      "bs": 128,
+      "m1": 85.85,
+      "s1": 0.61,
+      "ci1": [
+        85.09,
+        86.61
+      ],
+      "m2": 53.83,
+      "s2": 2.75,
+      "ci2": [
+        50.42,
+        57.24
+      ],
+      "sec_per_fold": 54.4,
+      "sec_std": 0.47,
+      "train_epochs_sec_per_fold": 50.9,
+      "folds": [
+        {
+          "m1": 85.6172,
+          "m2": 50.9792,
+          "val_best": 87.2597,
+          "sec": 53.68,
+          "train_epochs_sec": 49.87,
+          "params": 106369,
+          "bs": 128,
+          "seed": 43,
+          "fold": 1
+        },
+        {
+          "m1": 86.7394,
+          "m2": 56.5254,
+          "val_best": 85.6259,
+          "sec": 54.96,
+          "train_epochs_sec": 51.2,
+          "params": 106369,
+          "bs": 128,
+          "seed": 44,
+          "fold": 2
+        },
+        {
+          "m1": 85.0439,
+          "m2": 50.8586,
+          "val_best": 83.669,
+          "sec": 54.46,
+          "train_epochs_sec": 51.0,
+          "params": 106369,
+          "bs": 128,
+          "seed": 45,
+          "fold": 3
+        },
+        {
+          "m1": 85.8837,
+          "m2": 54.6513,
+          "val_best": 84.2196,
+          "sec": 54.45,
+          "train_epochs_sec": 51.03,
+          "params": 106369,
+          "bs": 128,
+          "seed": 46,
+          "fold": 4
+        },
+        {
+          "m1": 85.9616,
+          "m2": 56.1253,
+          "val_best": 89.1244,
+          "sec": 54.63,
+          "train_epochs_sec": 51.19,
+          "params": 106369,
+          "bs": 128,
+          "seed": 47,
+          "fold": 5
+        }
+      ]
+    },
+    "PAM-NoOverlap": {
+      "n_folds": 5,
+      "params": 101112,
+      "bs": 64,
+      "m1": 92.67,
+      "s1": 1.52,
+      "ci1": [
+        90.78,
+        94.56
+      ],
+      "m2": 92.62,
+      "s2": 1.59,
+      "ci2": [
+        90.64,
+        94.6
+      ],
+      "sec_per_fold": 64.9,
+      "sec_std": 0.57,
+      "train_epochs_sec_per_fold": 61.5,
+      "folds": [
+        {
+          "m1": 91.4122,
+          "m2": 91.3845,
+          "val_best": 92.3664,
+          "sec": 65.32,
+          "train_epochs_sec": 61.91,
+          "params": 101112,
+          "bs": 64,
+          "seed": 43,
+          "fold": 1
+        },
+        {
+          "m1": 91.6031,
+          "m2": 91.5579,
+          "val_best": 93.1298,
+          "sec": 65.18,
+          "train_epochs_sec": 61.76,
+          "params": 101112,
+          "bs": 64,
+          "seed": 44,
+          "fold": 2
+        },
+        {
+          "m1": 93.7023,
+          "m2": 93.7615,
+          "val_best": 95.4198,
+          "sec": 65.19,
+          "train_epochs_sec": 61.77,
+          "params": 101112,
+          "bs": 64,
+          "seed": 45,
+          "fold": 3
+        },
+        {
+          "m1": 94.8473,
+          "m2": 94.8654,
+          "val_best": 94.6565,
+          "sec": 64.68,
+          "train_epochs_sec": 61.31,
+          "params": 101112,
+          "bs": 64,
+          "seed": 46,
+          "fold": 4
+        },
+        {
+          "m1": 91.7939,
+          "m2": 91.5367,
+          "val_best": 92.7481,
+          "sec": 63.93,
+          "train_epochs_sec": 60.57,
+          "params": 101112,
+          "bs": 64,
+          "seed": 47,
+          "fold": 5
+        }
+      ]
+    },
+    "P19-Disjoint": {
+      "n_folds": 5,
+      "params": 105921,
+      "bs": 256,
+      "m1": 93.18,
+      "s1": 0.56,
+      "ci1": [
+        92.48,
+        93.89
+      ],
+      "m2": 60.01,
+      "s2": 2.12,
+      "ci2": [
+        57.38,
+        62.64
+      ],
+      "sec_per_fold": 42.5,
+      "sec_std": 0.23,
+      "train_epochs_sec_per_fold": 39.1,
+      "folds": [
+        {
+          "m1": 93.5738,
+          "m2": 61.017,
+          "val_best": 92.672,
+          "sec": 42.14,
+          "train_epochs_sec": 38.79,
+          "params": 105921,
+          "bs": 256,
+          "seed": 43,
+          "fold": 1
+        },
+        {
+          "m1": 93.5754,
+          "m2": 60.2249,
+          "val_best": 94.8471,
+          "sec": 42.78,
+          "train_epochs_sec": 39.47,
+          "params": 105921,
+          "bs": 256,
+          "seed": 44,
+          "fold": 2
+        },
+        {
+          "m1": 92.2213,
+          "m2": 56.3717,
+          "val_best": 91.9889,
+          "sec": 42.5,
+          "train_epochs_sec": 39.19,
+          "params": 105921,
+          "bs": 256,
+          "seed": 45,
+          "fold": 3
+        },
+        {
+          "m1": 93.162,
+          "m2": 61.8283,
+          "val_best": 93.082,
+          "sec": 42.41,
+          "train_epochs_sec": 38.95,
+          "params": 105921,
+          "bs": 256,
+          "seed": 46,
+          "fold": 4
+        },
+        {
+          "m1": 93.39,
+          "m2": 60.5889,
+          "val_best": 93.4866,
+          "sec": 42.44,
+          "train_epochs_sec": 39.14,
+          "params": 105921,
+          "bs": 256,
+          "seed": 47,
+          "fold": 5
+        }
+      ]
+    },
+    "PAM-LOSO": {
+      "n_folds": 8,
+      "params": 101112,
+      "bs": 64,
+      "m1": 85.08,
+      "s1": 7.88,
+      "ci1": [
+        78.49,
+        91.66
+      ],
+      "m2": 82.12,
+      "s2": 10.39,
+      "ci2": [
+        73.44,
+        90.8
+      ],
+      "sec_per_fold": 69.8,
+      "sec_std": 1.41,
+      "train_epochs_sec_per_fold": 65.8,
+      "folds": [
+        {
+          "m1": 85.3896,
+          "m2": 85.0827,
+          "val_best": 84.1954,
+          "sec": 67.89,
+          "train_epochs_sec": 63.73,
+          "params": 101112,
+          "bs": 64,
+          "seed": 43,
+          "fold": 0
+        },
+        {
+          "m1": 90.5172,
+          "m2": 90.0269,
+          "val_best": 93.5223,
+          "sec": 70.91,
+          "train_epochs_sec": 67.84,
+          "params": 101112,
+          "bs": 64,
+          "seed": 44,
+          "fold": 1
+        },
+        {
+          "m1": 87.8543,
+          "m2": 75.7365,
+          "val_best": 92.4925,
+          "sec": 72.62,
+          "train_epochs_sec": 68.56,
+          "params": 101112,
+          "bs": 64,
+          "seed": 45,
+          "fold": 2
+        },
+        {
+          "m1": 91.8919,
+          "m2": 91.4854,
+          "val_best": 87.9213,
+          "sec": 69.43,
+          "train_epochs_sec": 65.05,
+          "params": 101112,
+          "bs": 64,
+          "seed": 46,
+          "fold": 3
+        },
+        {
+          "m1": 85.9551,
+          "m2": 85.1066,
+          "val_best": 88.7574,
+          "sec": 69.03,
+          "train_epochs_sec": 64.87,
+          "params": 101112,
+          "bs": 64,
+          "seed": 47,
+          "fold": 4
+        },
+        {
+          "m1": 81.0651,
+          "m2": 80.2607,
+          "val_best": 97.2892,
+          "sec": 69.62,
+          "train_epochs_sec": 65.5,
+          "params": 101112,
+          "bs": 64,
+          "seed": 48,
+          "fold": 5
+        },
+        {
+          "m1": 90.3614,
+          "m2": 89.3071,
+          "val_best": 83.2402,
+          "sec": 69.36,
+          "train_epochs_sec": 64.98,
+          "params": 101112,
+          "bs": 64,
+          "seed": 49,
+          "fold": 6
+        },
+        {
+          "m1": 67.5978,
+          "m2": 59.9525,
+          "val_best": 84.7403,
+          "sec": 69.46,
+          "train_epochs_sec": 65.65,
+          "params": 101112,
+          "bs": 64,
+          "seed": 50,
+          "fold": 7
+        }
+      ]
+    }
+  },
+  "matched_bs_fold1": {
+    "P12-Disjoint": [
+      {
+        "m1": 85.5347,
+        "m2": 51.2829,
+        "val_best": 87.4462,
+        "sec": 59.54,
+        "train_epochs_sec": 56.05,
+        "params": 106369,
+        "bs": 64,
+        "seed": 43,
+        "matched_to": "mTAND"
+      },
+      {
+        "m1": 86.1501,
+        "m2": 52.2479,
+        "val_best": 87.4832,
+        "sec": 83.49,
+        "train_epochs_sec": 79.8,
+        "params": 106369,
+        "bs": 32,
+        "seed": 43,
+        "matched_to": "Warpformer"
+      },
+      {
+        "m1": 84.8597,
+        "m2": 49.6623,
+        "val_best": 87.3757,
+        "sec": 149.03,
+        "train_epochs_sec": 145.36,
+        "params": 106369,
+        "bs": 16,
+        "seed": 43,
+        "matched_to": "Hi-Patch"
+      }
+    ],
+    "PAM-NoOverlap": [
+      {
+        "m1": 91.6031,
+        "m2": 91.5017,
+        "val_best": 92.3664,
+        "sec": 64.5,
+        "train_epochs_sec": 61.15,
+        "params": 101112,
+        "bs": 32,
+        "seed": 43,
+        "matched_to": "Raindrop v2"
+      },
+      {
+        "m1": 93.8931,
+        "m2": 93.8694,
+        "val_best": 93.8931,
+        "sec": 68.03,
+        "train_epochs_sec": 64.68,
+        "params": 101112,
+        "bs": 16,
+        "seed": 43,
+        "matched_to": "SeFT / Warpformer"
+      },
+      {
+        "m1": 93.5115,
+        "m2": 93.6327,
+        "val_best": 93.8931,
+        "sec": 89.08,
+        "train_epochs_sec": 85.74,
+        "params": 101112,
+        "bs": 8,
+        "seed": 43,
+        "matched_to": "Hi-Patch"
+      }
+    ],
+    "P19-Disjoint": [
+      {
+        "m1": 93.4985,
+        "m2": 59.568,
+        "val_best": 93.3799,
+        "sec": 72.9,
+        "train_epochs_sec": 69.45,
+        "params": 105921,
+        "bs": 128,
+        "seed": 43,
+        "matched_to": "mTAND"
+      },
+      {
+        "m1": 93.3044,
+        "m2": 59.9889,
+        "val_best": 92.4374,
+        "sec": 129.14,
+        "train_epochs_sec": 124.69,
+        "params": 105921,
+        "bs": 64,
+        "seed": 43,
+        "matched_to": "Warpformer"
+      },
+      {
+        "m1": 93.4185,
+        "m2": 62.0368,
+        "val_best": 92.9732,
+        "sec": 239.12,
+        "train_epochs_sec": 232.0,
+        "params": 105921,
+        "bs": 32,
+        "seed": 43,
+        "matched_to": "Hi-Patch"
+      }
+    ],
+    "PAM-LOSO": [
+      {
+        "m1": 82.7922,
+        "m2": 82.3795,
+        "val_best": 87.931,
+        "sec": 70.94,
+        "train_epochs_sec": 66.68,
+        "params": 101112,
+        "bs": 32,
+        "seed": 43,
+        "matched_to": "Raindrop v2"
+      },
+      {
+        "m1": 86.3636,
+        "m2": 85.4134,
+        "val_best": 92.5287,
+        "sec": 73.31,
+        "train_epochs_sec": 69.03,
+        "params": 101112,
+        "bs": 16,
+        "seed": 43,
+        "matched_to": "SeFT / Warpformer"
+      },
+      {
+        "m1": 87.3377,
+        "m2": 87.1518,
+        "val_best": 86.7816,
+        "sec": 93.94,
+        "train_epochs_sec": 89.67,
+        "params": 101112,
+        "bs": 8,
+        "seed": 43,
+        "matched_to": "Hi-Patch"
+      }
+    ]
+  }
+}

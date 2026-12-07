@@ -23,6 +23,7 @@ MomentIntervalFormer/
 │   ├── run_supplementary_controls.py           # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
 │   ├── run_branchb_shuffle_and_normte.py       # Isolated Branch-B step permutation & horizon-normalized TE controls
 │   ├── run_calibration_and_unified_controls.py # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
+│   ├── run_fp32_fairness_control.py            # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
 │   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, EPS, PNG) from ./results/
 │   ├── fig1_architecture.tex                   # Standalone TikZ architecture diagram for Fig. 1
 │   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
@@ -42,6 +43,7 @@ MomentIntervalFormer/
     ├── supplementary_controls.json             # Appendix B internal controls & 5-fold P12 occlusion sensitivity
     ├── branchb_shuffle_and_normte.json         # Legacy unclipped Branch-B shuffle & NormTE reference logs
     ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2 Part B
+    ├── fp32_fairness_control.json              # Pure-FP32 accuracy & single-T4 timing (default BS & Fold-1 matched small BS)
     └── official_baselines/                     # Verbatim JSON logs for all 4-dataset official runs & P12 diagnostics
         ├── official_p12_complete_results.json  # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
         ├── official_seft_results.json          # P12-Disjoint: SeFT
@@ -86,6 +88,7 @@ All external baseline runs execute the unmodified core architectures from five c
 | `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
 | `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
 | `scripts/run_calibration_and_unified_controls.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 3(b), 5(a) |
+| `scripts/run_fp32_fairness_control.py` | `results/fp32_fairness_control.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -105,6 +108,7 @@ pip install -r requirements.txt
 python scripts/run_supplementary_controls.py --smoke_test
 python scripts/run_branchb_shuffle_and_normte.py --smoke_test
 python scripts/run_calibration_and_unified_controls.py --smoke_test
+python scripts/run_fp32_fairness_control.py --smoke_test
 python scripts/plot_paper_figures.py
 ```
 
@@ -127,6 +131,9 @@ python scripts/run_p12_disjoint_baselines_and_mlp.py --data_root ./data --out_di
 # Unified calibration (Platt / Temperature Brier & ECE), P12 Ours-14D-NoGate, & Table B2 controls
 python scripts/run_calibration_and_unified_controls.py --data_root ./data --out_dir ./results
 
+# Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
+python scripts/run_fp32_fairness_control.py --data_root ./data --out_dir ./results
+
 # 5-fold P12 occlusion sensitivity (Fig. 5b)
 python scripts/run_supplementary_controls.py --blocks 5 --data_root ./data --out_dir ./results
 
@@ -142,7 +149,7 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 - **External calibration columns (`--`)**: External baseline scripts saved test-fold out-of-fold predictions (`*.npz`) without storing validation-split logits, so leakage-free validation-fitted Platt and temperature calibration are reported strictly across internal models.
 - **`block4_pam_bursty` in `supplementary_controls.json`**: Marked `"status": "skipped"`; the Markov bursty-mask helper in `moment_interval_former/data.py` is exercised in CPU `--smoke_test` sanity checks, while all reported PAMAP2 benchmarks evaluate 60% uniform missingness.
 - **`Raindrop_v2` PAM parameter count (`150.0M`)**: Reflects its upstream classifier flattening sequence features across all $T=600$ PAM steps.
-- **Precision, batch-size, and wall-clock conventions**: MomentIntervalFormer runs under FP16 AMP (with FP32 Branch B moments) at batch sizes `128 / 256 / 64` (P12 / P19 / PAM), whereas all unmodified upstream baseline repositories execute in native FP32 at the largest memory-feasible T4 batch sizes (`P12/P19/PAM`: `SeFT 128/256/16`, `mTAND 64/128/64`, `Raindrop_v2 128/256/32`, `Warpformer 32/64/16`, `Hi-Patch 16/32/8`). Appendix Table B3 reports unified single-run wall-clock times for internal rows from `results/calibration_and_unified_controls.json`.
+- **Precision, batch-size, and wall-clock conventions**: MomentIntervalFormer runs under FP16 AMP (with FP32 Branch B moments) at batch sizes `128 / 256 / 64` (P12 / P19 / PAM), whereas all unmodified upstream baseline repositories execute in native FP32 at the largest memory-feasible T4 batch sizes (`P12/P19/PAM`: `SeFT 128/256/16`, `mTAND 64/128/64`, `Raindrop_v2 128/256/32`, `Warpformer 32/64/16`, `Hi-Patch 16/32/8`). To isolate precision and batch-size effects, `results/fp32_fairness_control.json` provides pure-FP32 (`use_amp=False`) `Ours-9D` runs across all four cohorts (`54.4 s` P12, `42.5 s` P19, `64.9 s` PAM-5F, `69.8 s` LOSO; `1.1x--68.1x` speedups at default batch sizes and matching accuracy) plus Fold-1 pure-FP32 controls at every smaller baseline batch size (`1.1x--50.6x` speedups). Appendix Table B3 reports unified single-run wall-clock times for internal rows from `results/calibration_and_unified_controls.json`.
 - **Early prototyping entries in `results/main_benchmarks_log.txt`**: That log retains early internal baseline prototyping output lines (`SeFT-Full`, `Raindrop-Full`, etc.) from preliminary runs; none of those prototype lines are used in the manuscript, where all external baseline numbers come verbatim from `results/official_baselines/`.
 
 ## License
