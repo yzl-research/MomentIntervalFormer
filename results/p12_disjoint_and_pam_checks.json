@@ -183,7 +183,7 @@
       "d_auprc": 2.38
     },
     "Ours-14D": {
-      "pt_auroc": 0.9288,
+      "pt_auroc": 0.9289,
       "d_auroc": 0.04,
       "pt_auprc": 0.8415,
       "d_auprc": -0.1

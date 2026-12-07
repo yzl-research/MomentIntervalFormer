@@ -68,13 +68,13 @@
     \fontsize{10.2}{12.0}\selectfont Dir.: $\rho^{(c)}_{t,x},\;\Delta\mu_c$
 };
 
-\node[boxB, minimum width=5.15cm, right=1.95cm of b1] (b2) {
+\node[boxB, minimum width=5.15cm, right=2.45cm of b1] (b2) {
     \textbf{Gated Channel Embed}\\[2.5pt]
     \fontsize{10.2}{12.0}\selectfont $z_c^{(0)} = (\text{GELU}(\text{LN}(W_m u_c + b_m))+e_c)$\\[1pt]
     \fontsize{10.2}{12.0}\selectfont $\odot\;\varphi(W_g u_c + b_g)$
 };
 
-\node[boxB, minimum width=4.55cm, right=0.50cm of b2] (b3) {
+\node[boxB, minimum width=4.85cm, right=0.50cm of b2] (b3) {
     \textbf{1-Layer ChanTransLayer + LN}\\[2.5pt]
     \fontsize{10.2}{12.0}\selectfont Pre-Norm MHSA + FFN ($\text{ff}=96$)\\[1pt]
     \fontsize{10.2}{12.0}\selectfont $d_c=48,\;4\text{ heads},\;\text{Drop }0.2,\;O(C^2)$
@@ -99,9 +99,9 @@
     \fontsize{10.2}{12.0}\selectfont $\text{pad mask }\neg v,\;O(T^2)$
 };
 
-\node[boxA, minimum width=4.55cm, minimum height=1.96cm, inner sep=6.5pt] (a3) at ($(a1 -| b3)$) {
+\node[boxA, minimum width=4.85cm, minimum height=1.96cm, inner sep=6.5pt] (a3) at ($(a1 -| b3)$) {
     \textbf{Valid-Step Mean Pool}\\[2.5pt]
-    \fontsize{10.2}{12.0}\selectfont $h_{\text{temp}} = \frac{\sum_i v_i H_i}{\max(\sum_i v_i, 1)}$\\[4.5pt]
+    \fontsize{10.4}{12.2}\selectfont $h_{\text{temp}} = (\sum_i v_i H_i) / \max(\sum_i v_i, 1)$\\[3.5pt]
     \fontsize{10.2}{12.0}\selectfont $v_i = \mathbb{I}(\sum_c M_{i,c} > 0)$
 };
 
@@ -126,7 +126,7 @@
 };
 
 % ---- Right Column: Vertically Stacked Fusion -> Head -> Prediction ----
-\node[boxOut, minimum width=4.30cm, minimum height=1.60cm, anchor=west] (concat) at ($(b4.east |- a3.center) + (2.35cm, 0)$) {
+\node[boxOut, minimum width=4.30cm, minimum height=1.60cm, anchor=west] (concat) at ($(b4.east |- a3.center) + (2.65cm, 0)$) {
     \textbf{Concat Fusion}\\[3pt]
     \fontsize{10.0}{11.8}\selectfont $[h_{\text{temp}}\;\|\;h_{\text{chan}}\;\|\;(h_{\text{stat}})]$
 };
@@ -173,9 +173,9 @@
 
 \draw[line] (a3.east) -- (concat.west)
     node[pos=0.52, lbl, above=2pt] {$h_{\text{temp}} \in \mathbb{R}^{64}$};
-\coordinate (jChan) at ($(concat.west |- b4.east)+(-1.40cm, 0)$);
+\coordinate (jChan) at ($(concat.west |- b4.east)+(-1.60cm, 0)$);
 \draw[line] (b4.east) -- (jChan) |- ($(concat.west)+(0, -0.28cm)$);
-\node[lbl, anchor=center] at ($(jChan)+(0.05cm, 1.55cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
+\node[lbl, anchor=center] at ($(jChan)+(0, 2.15cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
 
 \draw[dline] (inp_s) -- (stat);
 \coordinate (jStat) at ($(concat.west |- stat.center)+(-0.85cm, 0)$);

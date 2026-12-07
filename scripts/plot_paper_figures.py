@@ -741,12 +741,12 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
                 )
             else:
                 ax_t.text(
-                    t_max * 1.38, yi, t_txt, va="center", ha="left", fontsize=6.5,
+                    t_max * 1.48, yi, t_txt, va="center", ha="left", fontsize=6.5,
                     fontweight="bold" if mk == "Ours-9D" else "normal", color="#111827",
                 )
 
         ax_t.set_xscale("log")
-        ax_t.set_xlim(9.0, 120000.0)
+        ax_t.set_xlim(9.0, 220000.0)
         ax_t.set_xticks([10, 100, 1000, 10000])
         ax_t.set_xticklabels([r"$10^1$", r"$10^2$", r"$10^3$", r"$10^4$"])
         ax_t.set_yticks(y)
@@ -760,9 +760,9 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
             for _, lbl, m_sym, _, col in cohort_specs
         ]
         ax_t.legend(
-            handles=t_handles, loc="lower right", ncol=2, fontsize=6.0,
+            handles=t_handles, loc="lower right", ncol=2, fontsize=5.8,
             frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.24, columnspacing=0.45, handletextpad=0.20,
+            borderpad=0.20, columnspacing=0.40, handletextpad=0.18,
         )
 
         handles = [
@@ -829,15 +829,15 @@ def build_fig3_ablation(
             plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label=f"V0 = {v0_p12:.2f}%"),
         ]
         ax1.legend(
-            handles=sem_handles, loc="upper left", ncol=2, fontsize=6.5,
+            handles=sem_handles, loc="upper left", ncol=3, fontsize=5.6,
             frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.22, columnspacing=0.50, handletextpad=0.20,
+            borderpad=0.18, columnspacing=0.40, handletextpad=0.18,
         )
 
         ax1.set_xticks(x1)
         ax1.set_xticklabels(lbls1, rotation=34, ha="right", fontsize=6.5)
         ax1.set_xlim(-0.6, len(sem_items) + 0.6)
-        ax1.set_ylim(43.5, 67.0)
+        ax1.set_ylim(43.5, 62.5)
         ax1.set_ylabel("Official 5-Split AUPRC (%)", fontsize=7.4)
         ax1.set_title("(a) Semantic Subsets (Official)", fontsize=7.5, fontweight="bold", loc="left")
         ax1.grid(axis="y", linestyle="--", alpha=0.35)
@@ -854,8 +854,8 @@ def build_fig3_ablation(
         x2 = np.arange(len(c_items))
         for xi, (lbl, mu, sd, col, mk) in zip(x2, c_items):
             ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            y_off = 1.35 if xi == 3 else 0.30
-            ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.0,
+            y_off = 1.25 if xi in (2, 4) else 0.25
+            ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.7,
                      fontweight="bold" if "Default" in lbl else "normal")
         ax2.axhline(v0_p12, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
         c_handles = [
@@ -966,19 +966,19 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
 
         ax2.annotate(
             f"Ours-14D: {prc_14d:.2f}%",
-            xy=(50.0, prc_14d), xytext=(53.0, 44.5),
+            xy=(50.0, prc_14d), xytext=(53.5, 46.2),
             va="bottom", ha="left", fontsize=6.5, color=PALETTE["bluish_green"],
             arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
         )
         ax2.annotate(
             f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
-            xy=(50.0, prc_9d), xytext=(53.0, 40.2),
+            xy=(50.0, prc_9d), xytext=(53.5, 40.0),
             va="center", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"],
             arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
         )
         ax2.annotate(
             f"V0: {prc_v0:.2f}%",
-            xy=(50.0, prc_v0), xytext=(53.0, 35.8),
+            xy=(50.0, prc_v0), xytext=(53.5, 35.5),
             va="top", ha="left", fontsize=6.5, color=PALETTE["blue"],
             arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
         )
@@ -1028,7 +1028,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
 
         # --- Panel (a): 8-Fold LOSO PAM with subject dots positioned cleanly below each Mean +/- SD bar ---
         y_l = np.arange(len(loso_models))[::-1]
-        dot_offsets = np.linspace(-0.27, -0.15, 8)
+        dot_offsets = np.linspace(-0.32, -0.14, 8)
         for yi, (mk, lbl) in zip(y_l, loso_models):
             entry = official["PAM-LOSO"][mk]
             raw = np.sort(np.array(entry["raw1"], dtype=float))
