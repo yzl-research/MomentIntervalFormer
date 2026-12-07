@@ -814,8 +814,8 @@ def build_fig3_ablation(
 
         for xi, mu, sd, col, mk in zip(x1, vals1, errs1, cols1, mrks1):
             ax1.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            y_off = 1.25 if xi in (4, 6) else 0.32
-            ax1.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.9,
+            y_off = 1.65 if xi in (4, 6) else 0.30
+            ax1.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.8,
                      fontweight="bold" if xi == len(x1) - 1 else "normal")
 
         ax1.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
@@ -853,7 +853,8 @@ def build_fig3_ablation(
         x2 = np.arange(len(c_items))
         for xi, (lbl, mu, sd, col, mk) in zip(x2, c_items):
             ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            ax2.text(xi, mu + sd + 0.35, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.5,
+            y_off = 1.35 if xi == 3 else 0.30
+            ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.0,
                      fontweight="bold" if "Default" in lbl else "normal")
         ax2.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
         c_handles = [
@@ -886,7 +887,8 @@ def build_fig3_ablation(
         for xi, (lbl, mu, sd) in zip(x3, grid_items):
             ax3.errorbar(xi, mu, yerr=sd, fmt="s", color=PALETTE["sky_blue"], ecolor=PALETTE["sky_blue"],
                          elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            ax3.text(xi, mu + sd + 0.30, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.5)
+            y_off = 0.90 if xi == 0 else (0.25 if xi in (1, 3) else 0.30)
+            ax3.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.0)
         ax3.set_xticks(x3)
         ax3.set_xticklabels([g[0] for g in grid_items], rotation=34, ha="right", fontsize=6.5)
         ax3.set_xlim(-0.65, 3.65)

@@ -167,18 +167,6 @@
         "sec": 3295.1,
         "eff_bs": 64
       }
-    ],
-    "Hi-Patch-Official": [
-      {
-        "fold": 1,
-        "seed": 43,
-        "val_auroc": 86.4553,
-        "auroc": 83.2792,
-        "auprc": 47.5976,
-        "brier": 0.16766,
-        "sec": 1893.3,
-        "eff_bs": 16
-      }
     ]
   },
   "models": {
@@ -241,43 +229,6 @@
         "delta_auprc": 20.3975,
         "pt_auprc": 0.011111,
         "d_auprc": 2.0
-      }
-    },
-    "Hi-Patch-Official": {
-      "n_folds": 1,
-      "raw1": [
-        83.2792
-      ],
-      "raw2": [
-        47.5976
-      ],
-      "raw_brier": [
-        0.16766
-      ],
-      "m1": 83.28,
-      "s1": 0.0,
-      "ci1": [
-        83.28,
-        83.28
-      ],
-      "m2": 47.6,
-      "s2": 0.0,
-      "ci2": [
-        47.6,
-        47.6
-      ],
-      "brier_mean": 0.1677,
-      "brier_std": 0.0,
-      "params": 180098,
-      "sec_per_fold": 1893.3,
-      "eff_bs": 16,
-      "repo_sha": "ae3cb7c",
-      "protocol": "ps=6,stride=6,npatch=8,hd=64,ep=20,bs=16,Adam1e-3",
-      "vs_ours9d": {
-        "note": "only 1 fold(s) completed"
-      },
-      "vs_compact": {
-        "note": "only 1 fold(s) completed"
       }
     }
   },

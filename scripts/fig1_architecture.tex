@@ -68,7 +68,7 @@
     \fontsize{10.0}{11.8}\selectfont Dir.: $\rho^{(c)}_{t,x},\;\Delta\mu_c$
 };
 
-\node[boxB, minimum width=5.15cm, right=1.55cm of b1] (b2) {
+\node[boxB, minimum width=5.15cm, right=1.95cm of b1] (b2) {
     \textbf{Gated Channel Embed}\\[2.5pt]
     \fontsize{10.0}{11.8}\selectfont $z_c^{(0)} = (\text{GELU}(\text{LN}(W_m u_c + b_m))+e_c)$\\[1pt]
     \fontsize{10.0}{11.8}\selectfont $\odot\;\varphi(W_g u_c + b_g)$
@@ -160,9 +160,11 @@
 \draw[line] (a1) -- (a2);
 \draw[line] (a2) -- (a3);
 
-\draw[dline] (b1ext.east) -- ++(0.32cm,0) |- ($(b2.west)+(0,-0.25cm)$);
-\draw[line] (b1.east) -- (b2.west)
-    node[midway, lbl, above=2pt] {$u_c \in \mathbb{R}^{9/14}$};
+\node[circle, draw=slateText, fill=white, inner sep=1.1pt, font=\fontsize{7.5}{8}\selectfont] (bCat) at ($(b1.east)+(0.36cm,0)$) {$\|$};
+\draw[line] (b1.east) -- (bCat.west);
+\draw[dline] (b1ext.east) -| (bCat.south);
+\draw[line] (bCat.east) -- (b2.west)
+    node[midway, lbl, above=2.5pt] {$u_c \in \mathbb{R}^{9/14}$};
 \draw[line] (b2) -- (b3);
 \draw[line] (b3) -- (b4);
 

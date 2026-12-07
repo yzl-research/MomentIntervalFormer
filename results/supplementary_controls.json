@@ -1,6 +1,7 @@
 {
   "meta": {
-    "script": "scripts/run_supplementary_controls.py"
+    "script": "scripts/eval_occlusion_and_controls.py",
+    "schedule": "per_batch"
   },
   "blocks": {
     "block1_norm_2x2": {

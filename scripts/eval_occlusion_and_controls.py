@@ -24,6 +24,7 @@ from moment_interval_former import (
     seed_everything,
     summarize_folds,
     train_eval_fold_per_batch,
+    train_one_fold,
 )
 from moment_interval_former.data import (
     apply_markov_bursty_mask,
@@ -174,46 +175,63 @@ def run_block4_timing_shuffle_and_bursty(p12_data, pam_dir=None, epochs=20, devi
     return res
 
 
-def run_block5_occlusion_5fold(p12_data, ch_names, pre_trained_models=None, epochs=20, device=None):
+def run_block5_occlusion_5fold(p12_data, ch_names, pre_trained_models=None, epochs=20, device=None, schedule="per_batch"):
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     c_dim = p12_data[0].shape[-1]
     drops_ma = np.zeros((5, c_dim), dtype=np.float64)
     drops_val = np.zeros((5, c_dim), dtype=np.float64)
+    attn_folds = np.zeros((5, c_dim), dtype=np.float64)
+    base_auprcs = np.zeros(5, dtype=np.float64)
 
     for sp in range(1, 6):
         mod, te = None, None
-        if pre_trained_models:
+        if schedule == "per_batch" and pre_trained_models:
             for s_id, m_obj, te_t in pre_trained_models:
                 if s_id == sp:
                     mod, te = m_obj, te_t
                     break
         if mod is None:
             tr, va, te, _, _ = get_fold_tensors(p12_data, sp)
-            _, mod = train_eval_fold_per_batch(
-                lambda: MomentIntervalFormer(36, 9, 1, mom_dim=9),
-                tr,
-                va,
-                te,
-                num_classes=1,
-                batch_size=128,
-                epochs=epochs,
-                seed=42 + sp,
-                device=device,
-            )
+            if schedule == "epoch":
+                seed_everything(42 + sp)
+                mod = MomentIntervalFormer(c_dim, 9, 1, mom_dim=9).to(device)
+                train_one_fold(mod, tr, va, te, device, num_classes=1, epochs=epochs, bs=128, lr=1e-3)
+            else:
+                _, mod = train_eval_fold_per_batch(
+                    lambda: MomentIntervalFormer(c_dim, 9, 1, mom_dim=9),
+                    tr,
+                    va,
+                    te,
+                    num_classes=1,
+                    batch_size=128,
+                    epochs=epochs,
+                    seed=42 + sp,
+                    device=device,
+                )
         mod.eval()
         xte, mte, tte, ste, yte = te
 
-        def _eval_arr(x_arr, m_arr):
+        def _eval_arr(x_arr, m_arr, collect_attn=False):
             ds = TensorDataset(torch.from_numpy(x_arr), torch.from_numpy(m_arr), torch.from_numpy(tte), torch.from_numpy(ste))
             dl = DataLoader(ds, batch_size=256, shuffle=False)
-            pr = []
+            pr, atts = [], []
             with torch.no_grad():
                 for xb, mb, tb, sb in dl:
-                    logits = mod(xb.to(device), mb.to(device), tb.to(device), sb.to(device))
+                    if collect_attn:
+                        logits, cw = mod(xb.to(device), mb.to(device), tb.to(device), sb.to(device), return_attn=True)
+                        if cw is not None:
+                            atts.append(cw.squeeze(-1).float().cpu().numpy())
+                    else:
+                        logits = mod(xb.to(device), mb.to(device), tb.to(device), sb.to(device))
                     pr.append(torch.sigmoid(logits.float()).cpu().numpy())
-            return average_precision_score(yte, np.concatenate(pr)) * 100.0
+            auprc = average_precision_score(yte, np.concatenate(pr)) * 100.0
+            if collect_attn and atts:
+                return auprc, np.concatenate(atts, axis=0).mean(axis=0) * 100.0
+            return auprc
 
-        base_auprc = _eval_arr(xte, mte)
+        base_auprc, mean_attn_pct = _eval_arr(xte, mte, collect_attn=True)
+        base_auprcs[sp - 1] = base_auprc
+        attn_folds[sp - 1] = mean_attn_pct
         for ch in range(c_dim):
             xm, mm = xte.copy(), mte.copy()
             xm[:, :, ch] = 0.0
@@ -222,7 +240,7 @@ def run_block5_occlusion_5fold(p12_data, ch_names, pre_trained_models=None, epoc
             xv = xte.copy()
             xv[:, :, ch] = 0.0
             drops_val[sp - 1, ch] = base_auprc - _eval_arr(xv, mte)
-        print(f"[Occlusion] Fold {sp}/5 complete (base AUPRC={base_auprc:.2f}%)", flush=True)
+        print(f"[Occlusion/{schedule}] Fold {sp}/5 complete (base AUPRC={base_auprc:.2f}%)", flush=True)
 
     tcrit = float(t_dist.ppf(0.975, df=4))
     order = np.argsort(-drops_ma.mean(axis=0))[:12]
@@ -240,9 +258,20 @@ def run_block5_occlusion_5fold(p12_data, ch_names, pre_trained_models=None, epoc
                 "missingness_aware_ci": [round(ma_m - ma_h, 3), round(ma_m + ma_h, 3)],
                 "value_only_mean": round(vo_m, 3),
                 "value_only_std": round(vo_s, 3),
+                "mean_attn_weight_pct": round(float(attn_folds[:, ch].mean()), 3),
             }
         )
-    return {"top12_channels": top12}
+    attn_weights_pct = {
+        (ch_names[ch] if ch < len(ch_names) else f"Ch_{ch}"): round(float(attn_folds[:, ch].mean()), 3)
+        for ch in range(c_dim)
+    }
+    return {
+        "schedule": schedule,
+        "base_auprc_mean": round(float(base_auprcs.mean()), 2),
+        "base_auprc_std": round(float(base_auprcs.std(ddof=1)), 2),
+        "top12_channels": top12,
+        "mean_attn_weights_pct": attn_weights_pct,
+    }
 
 
 def run_smoke_test():
@@ -271,8 +300,10 @@ def run_smoke_test():
     print(f"[SMOKE] dt_shuffle & bursty_mask OK (burstiness B_c={mean_bc:.3f})", flush=True)
 
     p12_dummy = tuple(np.repeat(arr, 3, axis=0) for arr in (x, m, t, s, y))
-    occ = run_block5_occlusion_5fold(p12_dummy, [f"Ch_{i}" for i in range(c_dim)], epochs=1, device=dev)
-    print(f"[SMOKE] Occlusion top-1={occ['top12_channels'][0]} | ALL SMOKE TESTS PASSED", flush=True)
+    occ_pb = run_block5_occlusion_5fold(p12_dummy, [f"Ch_{i}" for i in range(c_dim)], epochs=1, device=dev, schedule="per_batch")
+    occ_ep = run_block5_occlusion_5fold(p12_dummy, [f"Ch_{i}" for i in range(c_dim)], epochs=1, device=dev, schedule="epoch")
+    assert len(occ_ep["mean_attn_weights_pct"]) == c_dim
+    print(f"[SMOKE] Occlusion per_batch/epoch OK; top-1={occ_pb['top12_channels'][0]} | ALL SMOKE TESTS PASSED", flush=True)
 
 
 def main():
@@ -282,6 +313,13 @@ def main():
     parser.add_argument("--out_dir", type=str, default="./results")
     parser.add_argument("--pam_dir", type=str, default="./data/pamap2")
     parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument(
+        "--schedule",
+        type=str,
+        default="per_batch",
+        choices=("per_batch", "epoch"),
+        help="per_batch reproduces archived supplementary_controls.json; epoch matches main-table train_one_fold.",
+    )
     parser.add_argument("--smoke_test", action="store_true")
     args = parser.parse_args()
 
@@ -292,7 +330,8 @@ def main():
     blocks = {int(b.strip()) for b in args.blocks.split(",") if b.strip()}
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt_path = os.path.join(args.out_dir, "supplementary_controls.json")
-    ckpt = load_json(ckpt_path, {"meta": {"script": "scripts/eval_occlusion_and_controls.py"}, "blocks": {}})
+    ckpt = load_json(ckpt_path, {"meta": {"script": "scripts/eval_occlusion_and_controls.py", "schedule": args.schedule}, "blocks": {}})
+    ckpt.setdefault("meta", {})["schedule"] = args.schedule
 
     p12_data = build_p12_disjoint_cache(args.data_root)
     ch_names = get_p12_channel_names(args.data_root)
@@ -312,7 +351,7 @@ def main():
         save_json(ckpt_path, ckpt)
     if 5 in blocks:
         ckpt["blocks"]["block5_occlusion_5fold"] = run_block5_occlusion_5fold(
-            p12_data, ch_names, pre_trained_models=pre_models, epochs=args.epochs, device=device
+            p12_data, ch_names, pre_trained_models=pre_models, epochs=args.epochs, device=device, schedule=args.schedule
         )
         save_json(ckpt_path, ckpt)
 
