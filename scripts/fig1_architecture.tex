@@ -175,7 +175,7 @@
     node[pos=0.52, lbl, above=2pt] {$h_{\text{temp}} \in \mathbb{R}^{64}$};
 \coordinate (jChan) at ($(concat.west |- b4.east)+(-1.60cm, 0)$);
 \draw[line] (b4.east) -- (jChan) |- ($(concat.west)+(0, -0.28cm)$);
-\node[lbl, anchor=center] at ($(jChan)+(0, 2.15cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
+\node[lbl, anchor=east] at ($(jChan)+(-0.14cm, 2.15cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
 
 \draw[dline] (inp_s) -- (stat);
 \coordinate (jStat) at ($(concat.west |- stat.center)+(-0.85cm, 0)$);

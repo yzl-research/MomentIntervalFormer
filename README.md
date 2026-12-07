@@ -23,8 +23,9 @@ MomentIntervalFormer/
 │   ├── eval_occlusion_and_controls.py          # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
 │   ├── eval_order_and_time_controls.py         # Isolated Branch-B step permutation & horizon-normalized TE controls
 │   ├── eval_calibration_and_ablations.py       # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
-│   ├── eval_fp32_runtime.py                    # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
-│   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, EPS, PNG) from ./results/
+│   ├── eval_fp32_runtime.py                    # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing benchmark
+│   ├── eval_convergence_probes.py              # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
+│   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, 600-DPI PNG; optional EPS) from ./results/
 │   ├── fig1_architecture.tex                   # Standalone TikZ architecture diagram for Fig. 1
 │   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
 │       ├── run_official_p12_baselines.py       # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
@@ -44,7 +45,7 @@ MomentIntervalFormer/
     ├── supplementary_convergence_probes.json   # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
     ├── branchb_shuffle_and_normte.json         # Isolated Branch-B shuffle & NormTE reference logs
     ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2 Part B
-    ├── fp32_fairness_control.json              # Pure-FP32 accuracy & single-T4 timing (default BS & Fold-1 matched small BS)
+    ├── fp32_runtime_benchmark.json             # Pure-FP32 accuracy & single-T4 timing (default BS & Fold-1 matched small BS)
     └── official_baselines/                     # Verbatim JSON logs for all 4-dataset official runs & P12 diagnostics
         ├── official_p12_baselines_results.json # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
         ├── official_seft_results.json          # P12-Disjoint: SeFT
@@ -88,9 +89,10 @@ All external baseline runs execute the unmodified core architectures from five c
 | `scripts/eval_disjoint_and_pam_sensitivity.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
 | `scripts/eval_moment_mlp_ablations.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
 | `scripts/eval_occlusion_and_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
+| `scripts/eval_order_and_time_controls.py` | `results/branchb_shuffle_and_normte.json` | Table B2 (step permutation & NormTE controls) |
 | `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 3(c), 5(a) |
-| `scripts/eval_fp32_runtime.py` | `results/fp32_fairness_control.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
-| `scripts/eval_rebuttal_probes.py` | `results/supplementary_convergence_probes.json` | Sect. 3.1 (mTAND P19 diagnostics) & Sect. 4.3 (50-epoch convergence) |
+| `scripts/eval_fp32_runtime.py` | `results/fp32_runtime_benchmark.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
+| `scripts/eval_convergence_probes.py` | `results/supplementary_convergence_probes.json` | Sect. 3.1 (mTAND P19 diagnostics) & Sect. 4.3 (50-epoch convergence) |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -111,10 +113,11 @@ python scripts/eval_occlusion_and_controls.py --smoke_test
 python scripts/eval_order_and_time_controls.py --smoke_test
 python scripts/eval_calibration_and_ablations.py --smoke_test
 python scripts/eval_fp32_runtime.py --smoke_test
+python scripts/eval_convergence_probes.py --smoke_test
 python scripts/plot_paper_figures.py
 ```
 
-Figures (`fig1`--`fig5` in `.pdf`, `.eps`, and `600`-DPI `.png`) are written to `./figures_reproduced/` (compiling `scripts/fig1_architecture.tex`—which requires LaTeX packages `standalone`, `tikz`, `amsmath`, and `amssymb`—when `pdflatex` is available, with automatic Matplotlib fallback if `pdflatex` or `standalone.cls` is missing). Prefer the `.pdf` vector outputs over `.eps` for journal submission, as PostScript does not natively support semi-transparent fills/markers in Figs. 4 and 5(a).
+Figures (`fig1`--`fig5` in `.pdf` vector and `600`-DPI `.png` formats) are written to `./figures_reproduced/` (compiling `scripts/fig1_architecture.tex`—which requires LaTeX packages `standalone`, `tikz`, `amsmath`, and `amssymb`—when `pdflatex` is available, with automatic Matplotlib fallback if `pdflatex` or `standalone.cls` is missing). Pass `--eps` to also emit `.eps` exports; prefer `.pdf` vector outputs for submission so translucent uncertainty bands in Figs. 4 and 5(a) render cleanly.
 
 ## Full GPU Reproduction
 
@@ -133,8 +136,11 @@ python scripts/eval_moment_mlp_ablations.py --data_root ./data --out_dir ./resul
 # Unified calibration (Platt / Temperature Brier & ECE), P12 Ours-14D-NoGate, & Table B2 controls
 python scripts/eval_calibration_and_ablations.py --data_root ./data --out_dir ./results
 
-# Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
+# Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing benchmark
 python scripts/eval_fp32_runtime.py --data_root ./data --out_dir ./results
+
+# P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
+python scripts/eval_convergence_probes.py --data_root ./data --out_dir ./results --repo_root ./external_repos
 
 # 5-fold P12 occlusion sensitivity (Fig. 5b)
 python scripts/eval_occlusion_and_controls.py --blocks 5 --data_root ./data --out_dir ./results
@@ -147,7 +153,8 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 
 ## Experimental Protocol & Reproducibility Notes
 
-- **Precision, batch sizes, and wall-clock timing**: `MomentIntervalFormer` defaults to 9-D moments (`mom_dim=9`, matching `Ours-9D`), using FP16 AMP (with FP32 Branch B moments) at batch sizes `128 / 256 / 64` (P12 / P19 / PAM), while upstream baselines run in native FP32 at maximum memory-feasible T4 batch sizes (`P12/P19/PAM`: `SeFT 128/256/16`, `mTAND 64/128/64`, `Raindrop_v2 128/256/32`, `Warpformer 32/64/16`, `Hi-Patch 16/32/8`; `Raindrop_v2` reaches 150.0M PAM parameters due to sequence flattening across $T=600$). For fairness, `results/fp32_fairness_control.json` measures pure-FP32 (`use_amp=False`) `Ours-9D` under the identical fold-loop timer (`54.4 s` P12, `42.5 s` P19, `64.9 s` PAM-5F, `69.8 s` LOSO; `1.1x--68.1x` speedups) alongside Fold-1 pure-FP32 controls matched to each baseline batch size (`1.1x--50.6x`; `2.8x--50.6x` on smaller-batch controls). Table B3 reports unified calibration-run wall-clock times including scoring hooks for internal models.
+- **Precision, batch sizes, and wall-clock timing**: `MomentIntervalFormer` defaults to 9-D moments (`mom_dim=9`, matching `Ours-9D`), using FP16 AMP (with FP32 Branch B moments) at batch sizes `128 / 256 / 64` (P12 / P19 / PAM), while upstream baselines run in native FP32 at maximum memory-feasible T4 batch sizes (`P12/P19/PAM`: `SeFT 128/256/16`, `mTAND 64/128/64`, `Raindrop_v2 128/256/32`, `Warpformer 32/64/16`, `Hi-Patch 16/32/8`; `Raindrop_v2` reaches 150.0M PAM parameters due to sequence flattening across $T=600$). `results/fp32_runtime_benchmark.json` records pure-FP32 (`use_amp=False`) `Ours-9D` runs under the identical fold-loop timer (`54.4 s` P12, `42.5 s` P19, `64.9 s` PAM-5F, `69.8 s` LOSO; `1.1x--68.1x` speedups) alongside Fold-1 pure-FP32 benchmarks matched to each baseline batch size (`1.1x--50.6x`; `2.8x--50.6x` on smaller-batch baselines). Table B3 reports unified calibration-run wall-clock times including scoring hooks for internal models.
+- **Single-GPU execution on multi-GPU nodes**: Some JSON metadata record `gpu_count: 2` / `ngpus: 2` from dual-T4 environments used to run independent models or folds concurrently; every single model and fold executes strictly on one Tesla T4 GPU without data parallelism.
 - **Internal probability calibration**: External baseline scripts save test-fold predictions (`*.npz`) without validation-split logits (`Cal. = --` in Table B3), so validation-fitted Platt and temperature calibration are evaluated strictly across internal models.
 - **PAM-LOSO FP16 variance**: Across repeated FP16 runs of `Ours-14D-NoGate` (`results/main_benchmarks_log.txt` vs. `results/calibration_and_unified_controls.json`), 7 of 8 folds agree to four decimals (`Ours-14D` differs by `<=0.04%`), while Fold 3 (`seed=46`) shifts early-stopping epoch on its single-subject validation fold (`85.29%/83.58%` vs. `91.89%/91.64%`).
 - **Occlusion and convergence controls**: `results/supplementary_controls.json` logs 5-fold disjoint occlusion (`block5_occlusion_5fold`, `--schedule epoch`, `base_auroc=85.90±0.37%`, `base_auprc=54.58±2.78%`) and channel-pooling attention weights. `results/supplementary_convergence_probes.json` records P19 Fold-1 `mTAND~(+Static)` sensitivity probes (`20` vs. `50` epochs, `n_query=60`, unweighted CE: `27.46%--30.19%` AUPRC) and 50-epoch P12-Disjoint convergence checks (`Ours-9D` 5/5 folds `85.93/54.37%`, `mTAND~(+Static)` F1 `85.16/52.01%`, `Warpformer~(+Static)` F1 `86.33/52.09%`, all peaking by epochs 10--20).

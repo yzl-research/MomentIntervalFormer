@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Pure-FP32 Fairness & Matched-Batch-Size Timing Control for MomentIntervalFormer (Ours-9D).
+"""Pure-FP32 & Matched-Batch-Size Runtime Benchmark for MomentIntervalFormer (Ours-9D).
 
 Measures Ours-9D under native FP32 precision (without FP16 AMP) under the exact unified
 protocol (AdamW lr=1e-3, wd=1e-3, per-epoch CosineAnnealingLR eta_min=1e-5, grad_clip=1.0):
@@ -339,9 +339,9 @@ def main():
             "matched_bs_fold1": r["matched_bs_fold1"],
         }
 
-    out_path = os.path.join(args.out_dir, "fp32_fairness_control.json")
+    out_path = os.path.join(args.out_dir, "fp32_runtime_benchmark.json")
     save_json(out_path, merged)
-    print(f"Saved pure-FP32 control -> {out_path} ({merged['meta']['elapsed_min']} min)")
+    print(f"Saved pure-FP32 runtime benchmark -> {out_path} ({merged['meta']['elapsed_min']} min)")
 
 
 if __name__ == "__main__":

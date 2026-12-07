@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Generate vector figures (PDF, EPS, and 600-DPI PNG) from ./results/ logs."""
+"""Generate vector figures (PDF and 600-DPI PNG, optional EPS) from ./results/ logs."""
 from __future__ import annotations
+
+import argparse
 
 import json
 import pathlib
@@ -649,7 +651,7 @@ def load_official_benchmarks(main_res: dict[str, Any], disjoint_res: dict[str, A
     }
 
 
-def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], formats: tuple[str, ...] = ("pdf", "png")) -> list[dict[str, Any]]:
     with plt.rc_context(PAPER_RC):
         fig, axes = plt.subplots(2, 2, figsize=(FIG_WIDTH_IN, 4.85), layout="constrained")
 
@@ -666,7 +668,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
                 labels_p12_p19,
                 [official["P12-Disjoint"][k]["m2"] for k in models],
                 [official["P12-Disjoint"][k]["s2"] for k in models],
-                (40.5, 62.5),
+                (38.5, 62.5),
             ),
             (
                 axes[0, 1],
@@ -772,7 +774,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
         ]
         fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False, fontsize=7.0)
 
-        rep = save_figure(fig, OUT_DIR / "fig2_benchmark_comparison", formats=("pdf", "eps", "png"), dpi=600)
+        rep = save_figure(fig, OUT_DIR / "fig2_benchmark_comparison", formats=formats, dpi=600)
         plt.close(fig)
         return [rep]
 
@@ -781,6 +783,7 @@ def build_fig3_ablation(
     main_res: dict[str, Any],
     cal_res: dict[str, Any],
     mlp_base_res: dict[str, Any],
+    formats: tuple[str, ...] = ("pdf", "png"),
 ) -> list[dict[str, Any]]:
     sem = main_res["sem"]
     p12_main = main_res["main"]
@@ -854,7 +857,7 @@ def build_fig3_ablation(
         x2 = np.arange(len(c_items))
         for xi, (lbl, mu, sd, col, mk) in zip(x2, c_items):
             ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            y_off = 1.25 if xi in (2, 4) else 0.25
+            y_off = 1.35 if xi in (2, 4) else 0.25
             ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.7,
                      fontweight="bold" if "Default" in lbl else "normal")
         ax2.axhline(v0_p12, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
@@ -871,7 +874,7 @@ def build_fig3_ablation(
         )
         ax2.set_xticks(x2)
         ax2.set_xticklabels([c[0] for c in c_items], rotation=34, ha="right", fontsize=6.5)
-        ax2.set_xlim(-0.6, len(c_items) - 0.35)
+        ax2.set_xlim(-0.6, len(c_items) - 0.15)
         ax2.set_ylim(43.5, 65.5)
         ax2.set_ylabel("Official 5-Split AUPRC (%)", fontsize=7.4)
         ax2.set_title("(b) Components (Official)", fontsize=7.5, fontweight="bold", loc="left")
@@ -893,7 +896,7 @@ def build_fig3_ablation(
         ax3.set_xticks(x3)
         ax3.set_xticklabels([g[0] for g in grid_items], rotation=34, ha="right", fontsize=6.5)
         ax3.set_xlim(-0.65, 3.65)
-        ax3.set_ylim(48.5, 60.5)
+        ax3.set_ylim(46.5, 61.5)
         ax3.set_ylabel("Disjoint 5-Fold AUPRC (%)", fontsize=7.4)
         ax3.set_title("(c) 2$\\times$2 Norm (Disjoint)", fontsize=7.5, fontweight="bold", loc="left")
         ax3.grid(axis="y", linestyle="--", alpha=0.35)
@@ -906,12 +909,12 @@ def build_fig3_ablation(
         x_sep = 0.5 * (p2_right + p3_tight_left)
         fig.add_artist(plt.Line2D([x_sep, x_sep], [0.06, 0.94], transform=fig.transFigure, color="#94A3B8", linestyle="--", linewidth=1.0))
 
-        rep = save_figure(fig, OUT_DIR / "fig3_p12_ablation", formats=("pdf", "eps", "png"), dpi=600)
+        rep = save_figure(fig, OUT_DIR / "fig3_p12_ablation", formats=formats, dpi=600)
         plt.close(fig)
         return [rep]
 
 
-def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -> list[dict[str, Any]]:
+def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any], formats: tuple[str, ...] = ("pdf", "png")) -> list[dict[str, Any]]:
     drop = main_res["drop"]
     mlp_off = mlp_base_res["official_p12_mlp_9d"]
     rates = np.array([0, 10, 30, 50], dtype=float)
@@ -966,20 +969,20 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
 
         ax2.annotate(
             f"Ours-14D: {prc_14d:.2f}%",
-            xy=(50.0, prc_14d), xytext=(53.5, 46.2),
+            xy=(50.0, prc_14d), xytext=(53.5, 46.5),
             va="bottom", ha="left", fontsize=6.5, color=PALETTE["bluish_green"],
             arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
         )
         ax2.annotate(
             f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
-            xy=(50.0, prc_9d), xytext=(53.5, 40.0),
+            xy=(50.0, prc_9d), xytext=(53.5, 40.8),
             va="center", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"],
             arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
         )
         ax2.annotate(
             f"V0: {prc_v0:.2f}%",
-            xy=(50.0, prc_v0), xytext=(53.5, 35.5),
-            va="top", ha="left", fontsize=6.5, color=PALETTE["blue"],
+            xy=(50.0, prc_v0), xytext=(53.5, 36.2),
+            va="center", ha="left", fontsize=6.5, color=PALETTE["blue"],
             arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
         )
 
@@ -988,7 +991,7 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         ax1.set_ylabel("AUROC (%)", fontsize=7.6)
         ax2.set_ylabel("AUPRC (%)", fontsize=7.6)
         ax1.set_ylim(74.8, 88.8)
-        ax2.set_ylim(34.5, 59.5)
+        ax2.set_ylim(33.0, 59.5)
         for ax in (ax1, ax2):
             ax.set_xlabel("Sensors Dropped Without Replacement (%)", fontsize=7.4)
             ax.set_xlim(-3.5, 76.5)
@@ -1000,12 +1003,12 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
         fig.legend(handles, labels, loc="outside upper center", ncol=4, frameon=False,
                    fontsize=6.8, columnspacing=1.2, handletextpad=0.45)
 
-        rep = save_figure(fig, OUT_DIR / "fig4_dropout_robustness", formats=("pdf", "eps", "png"), dpi=600)
+        rep = save_figure(fig, OUT_DIR / "fig4_dropout_robustness", formats=formats, dpi=600)
         plt.close(fig)
         return [rep]
 
 
-def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]], supp_res: dict[str, Any]) -> list[dict[str, Any]]:
+def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]], supp_res: dict[str, Any], formats: tuple[str, ...] = ("pdf", "png")) -> list[dict[str, Any]]:
     loso_models = [
         ("mTAND", "mTAND (Official)"),
         ("Hi-Patch", "Hi-Patch (Official)"),
@@ -1136,12 +1139,17 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
             bbox=dict(boxstyle="square,pad=0.10", facecolor="white", edgecolor="none"),
         )
 
-        rep = save_figure(fig, OUT_DIR / "fig5_loso_and_occlusion", formats=("pdf", "eps", "png"), dpi=600)
+        rep = save_figure(fig, OUT_DIR / "fig5_loso_and_occlusion", formats=formats, dpi=600)
         plt.close(fig)
         return [rep]
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate publication figures from ./results/ logs.")
+    parser.add_argument("--eps", action="store_true", help="Also export EPS files alongside PDF and 600-DPI PNG.")
+    args = parser.parse_args()
+    formats = ("pdf", "eps", "png") if args.eps else ("pdf", "png")
+
     main_res = parse_main_log(MAIN_LOG)
     disjoint_res = json.loads(DISJOINT_JSON.read_text(encoding="utf-8"))
     supp_res = json.loads(SUPP_JSON.read_text(encoding="utf-8"))
@@ -1151,10 +1159,10 @@ def main() -> None:
 
     reports = []
     reports.extend(build_fig1_architecture())
-    reports.extend(build_fig2_benchmarks(official))
-    reports.extend(build_fig3_ablation(main_res, cal_res, mlp_base_res))
-    reports.extend(build_fig4_dropout(main_res, mlp_base_res))
-    reports.extend(build_fig5_loso_and_occlusion(official, supp_res))
+    reports.extend(build_fig2_benchmarks(official, formats=formats))
+    reports.extend(build_fig3_ablation(main_res, cal_res, mlp_base_res, formats=formats))
+    reports.extend(build_fig4_dropout(main_res, mlp_base_res, formats=formats))
+    reports.extend(build_fig5_loso_and_occlusion(official, supp_res, formats=formats))
 
     print("Generated vector figures:", len(reports))
     for r in reports:
