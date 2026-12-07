@@ -241,33 +241,37 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     pdflatex = shutil.which("pdflatex")
     if pdflatex and tex_src.exists():
-        shutil.copy2(tex_src, OUT_DIR / "fig1_architecture.tex")
-        subprocess.run(
-            [pdflatex, "-interaction=nonstopmode", "fig1_architecture.tex"],
-            cwd=str(OUT_DIR),
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-        pdf_path = OUT_DIR / "fig1_architecture.pdf"
-        outputs = [{"path": str(pdf_path), "format": "pdf"}]
-        pdftops = shutil.which("pdftops")
-        pdftoppm = shutil.which("pdftoppm")
-        if pdftops:
-            eps_path = OUT_DIR / "fig1_architecture.eps"
-            subprocess.run([pdftops, "-eps", str(pdf_path), str(eps_path)], check=True)
-            outputs.append({"path": str(eps_path), "format": "eps"})
-        if pdftoppm:
+        try:
+            shutil.copy2(tex_src, OUT_DIR / "fig1_architecture.tex")
             subprocess.run(
-                [pdftoppm, "-png", "-r", "600", "-singlefile", str(pdf_path), str(OUT_DIR / "fig1_architecture")],
+                [pdflatex, "-interaction=nonstopmode", "fig1_architecture.tex"],
+                cwd=str(OUT_DIR),
                 check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
             )
-            outputs.append({"path": str(OUT_DIR / "fig1_architecture.png"), "format": "png"})
-        for ext in (".aux", ".log", ".tex"):
-            aux = OUT_DIR / f"fig1_architecture{ext}"
-            if aux.exists():
-                aux.unlink()
-        return [{"base_path": str(OUT_DIR / "fig1_architecture"), "outputs": outputs}]
+            pdf_path = OUT_DIR / "fig1_architecture.pdf"
+            outputs = [{"path": str(pdf_path), "format": "pdf"}]
+            pdftops = shutil.which("pdftops")
+            pdftoppm = shutil.which("pdftoppm")
+            if pdftops:
+                eps_path = OUT_DIR / "fig1_architecture.eps"
+                subprocess.run([pdftops, "-eps", str(pdf_path), str(eps_path)], check=True)
+                outputs.append({"path": str(eps_path), "format": "eps"})
+            if pdftoppm:
+                subprocess.run(
+                    [pdftoppm, "-png", "-r", "600", "-singlefile", str(pdf_path), str(OUT_DIR / "fig1_architecture")],
+                    check=True,
+                )
+                outputs.append({"path": str(OUT_DIR / "fig1_architecture.png"), "format": "png"})
+            return [{"base_path": str(OUT_DIR / "fig1_architecture"), "outputs": outputs}]
+        except (subprocess.CalledProcessError, FileNotFoundError) as exc:
+            print(f"[warn] TikZ compilation failed ({exc}); falling back to Matplotlib Fig. 1.")
+        finally:
+            for ext in (".aux", ".log", ".tex"):
+                aux = OUT_DIR / f"fig1_architecture{ext}"
+                if aux.exists():
+                    aux.unlink()
 
     with plt.rc_context(PAPER_RC):
         fig, ax = plt.subplots(figsize=(FIG_WIDTH_IN, 3.05), layout="constrained")
@@ -742,7 +746,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
                 )
 
         ax_t.set_xscale("log")
-        ax_t.set_xlim(9.0, 56000.0)
+        ax_t.set_xlim(9.0, 120000.0)
         ax_t.set_xticks([10, 100, 1000, 10000])
         ax_t.set_xticklabels([r"$10^1$", r"$10^2$", r"$10^3$", r"$10^4$"])
         ax_t.set_yticks(y)
@@ -752,12 +756,13 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
         ax_t.set_title("(d) Computational Cost (T4 GPU s/fold)", fontsize=7.5, fontweight="bold", loc="left")
         ax_t.grid(axis="x", which="major", linestyle="--", alpha=0.35)
         t_handles = [
-            plt.Line2D([0], [0], marker=m_sym, color="none", mfc=col, mec="#111827", mew=0.45, markersize=4.8, label=lbl)
+            plt.Line2D([0], [0], marker=m_sym, color="none", mfc=col, mec="#111827", mew=0.45, markersize=4.6, label=lbl)
             for _, lbl, m_sym, _, col in cohort_specs
         ]
         ax_t.legend(
-            handles=t_handles, loc="lower right", ncol=1, fontsize=6.5,
-            frameon=True, facecolor="white", edgecolor="#CBD5E1", borderpad=0.28, handletextpad=0.28,
+            handles=t_handles, loc="lower right", ncol=2, fontsize=6.0,
+            frameon=True, facecolor="white", edgecolor="#CBD5E1",
+            borderpad=0.24, columnspacing=0.45, handletextpad=0.20,
         )
 
         handles = [
@@ -785,7 +790,7 @@ def build_fig3_ablation(
     with plt.rc_context(PAPER_RC):
         fig, (ax1, ax2, ax3) = plt.subplots(
             1, 3, figsize=(FIG_WIDTH_IN, 3.12),
-            gridspec_kw={"width_ratios": [1.30, 0.94, 0.68]},
+            gridspec_kw={"width_ratios": [1.38, 0.90, 0.64]},
             layout="constrained",
         )
 
@@ -809,7 +814,8 @@ def build_fig3_ablation(
 
         for xi, mu, sd, col, mk in zip(x1, vals1, errs1, cols1, mrks1):
             ax1.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            ax1.text(xi, mu + sd + 0.35, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.5,
+            y_off = 1.25 if xi in (4, 6) else 0.32
+            ax1.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.9,
                      fontweight="bold" if xi == len(x1) - 1 else "normal")
 
         ax1.axhline(50.22, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)

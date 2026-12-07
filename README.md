@@ -112,7 +112,7 @@ python scripts/eval_fp32_runtime.py --smoke_test
 python scripts/plot_paper_figures.py
 ```
 
-Figures (`fig1`--`fig5` in `.pdf`, `.eps`, and `600`-DPI `.png`) are written to `./figures_reproduced/` (compiling `scripts/fig1_architecture.tex` when `pdflatex` is available, with automatic Matplotlib fallback).
+Figures (`fig1`--`fig5` in `.pdf`, `.eps`, and `600`-DPI `.png`) are written to `./figures_reproduced/` (compiling `scripts/fig1_architecture.tex` when `pdflatex` is available, with automatic Matplotlib fallback if `pdflatex` or `standalone.cls` is missing). Prefer the `.pdf` vector outputs over `.eps` for journal submission, as PostScript does not natively support semi-transparent fills/markers in Figs. 4 and 5(a).
 
 ## Full GPU Reproduction
 
