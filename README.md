@@ -90,7 +90,7 @@ All external baseline runs execute the unmodified core architectures from five c
 | `scripts/eval_moment_mlp_ablations.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
 | `scripts/eval_occlusion_and_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
 | `scripts/eval_order_and_time_controls.py` | `results/branchb_shuffle_and_normte.json` | Table B2 (step permutation & NormTE controls) |
-| `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 3(c), 5(a) |
+| `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 5(a) |
 | `scripts/eval_fp32_runtime.py` | `results/fp32_runtime_benchmark.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
 | `scripts/eval_convergence_probes.py` | `results/supplementary_convergence_probes.json` | Sect. 3.1 (mTAND P19 diagnostics) & Sect. 4.3 (50-epoch convergence) |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |

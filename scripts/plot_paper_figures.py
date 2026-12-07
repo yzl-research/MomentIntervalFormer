@@ -781,19 +781,18 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
 
 def build_fig3_ablation(
     main_res: dict[str, Any],
-    cal_res: dict[str, Any],
     mlp_base_res: dict[str, Any],
     formats: tuple[str, ...] = ("pdf", "png"),
 ) -> list[dict[str, Any]]:
     sem = main_res["sem"]
     p12_main = main_res["main"]
     mlp_off = mlp_base_res["official_p12_mlp_9d"]
-    b1 = cal_res["part_b"]["P12-Disjoint"]
 
     with plt.rc_context(PAPER_RC):
-        fig, (ax1, ax2, ax3) = plt.subplots(
-            1, 3, figsize=(FIG_WIDTH_IN, 3.12),
-            gridspec_kw={"width_ratios": [1.38, 0.90, 0.64]},
+        fig, (ax1, ax2) = plt.subplots(
+            1, 2, figsize=(FIG_WIDTH_IN, 3.05),
+            gridspec_kw={"width_ratios": [1.35, 1.00]},
+            sharey=True,
             layout="constrained",
         )
 
@@ -816,33 +815,34 @@ def build_fig3_ablation(
         lbls1 = [lb for _, lb, _, _ in sem_items] + ["Ours-9D (Compact)"]
 
         for xi, mu, sd, col, mk in zip(x1, vals1, errs1, cols1, mrks1):
-            ax1.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            y_off = 1.65 if xi in (4, 6) else 0.30
-            ax1.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.8,
+            ax1.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.15, capsize=2.5, markersize=4.8, zorder=3)
+            y_off = 1.45 if xi in (4, 6) else 0.30
+            ax1.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.1,
                      fontweight="bold" if xi == len(x1) - 1 else "normal")
 
         v0_p12 = float(p12_main[("V0", "P12")]["m2"])
         ax1.axhline(v0_p12, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
         sem_handles = [
-            plt.Line2D([0], [0], marker="o", color=PALETTE["blue"], linestyle="none", markersize=4.2, label="Density / Timing"),
-            plt.Line2D([0], [0], marker="s", color=PALETTE["bluish_green"], linestyle="none", markersize=4.2, label="Value moments"),
-            plt.Line2D([0], [0], marker="^", color=PALETTE["sky_blue"], linestyle="none", markersize=4.2, label="9D–12D Mask"),
-            plt.Line2D([0], [0], marker="v", color=PALETTE["orange"], linestyle="none", markersize=4.2, label="14D Mask (+Dir)"),
-            plt.Line2D([0], [0], marker="D", color=PALETTE["vermillion"], linestyle="none", markersize=4.2, label="Ours-9D"),
+            plt.Line2D([0], [0], marker="o", color=PALETTE["blue"], linestyle="none", markersize=4.3, label="Density / Timing"),
+            plt.Line2D([0], [0], marker="s", color=PALETTE["bluish_green"], linestyle="none", markersize=4.3, label="Value moments"),
+            plt.Line2D([0], [0], marker="^", color=PALETTE["sky_blue"], linestyle="none", markersize=4.3, label="9D–12D Mask"),
+            plt.Line2D([0], [0], marker="v", color=PALETTE["orange"], linestyle="none", markersize=4.3, label="14D Mask (+Dir)"),
+            plt.Line2D([0], [0], marker="D", color=PALETTE["vermillion"], linestyle="none", markersize=4.3, label="Ours-9D"),
             plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label=f"V0 = {v0_p12:.2f}%"),
         ]
         ax1.legend(
-            handles=sem_handles, loc="upper left", ncol=3, fontsize=5.6,
+            handles=sem_handles, loc="upper left", ncol=3, fontsize=5.9,
             frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.18, columnspacing=0.40, handletextpad=0.18,
+            borderpad=0.20, columnspacing=0.45, handletextpad=0.20,
         )
 
         ax1.set_xticks(x1)
-        ax1.set_xticklabels(lbls1, rotation=34, ha="right", fontsize=6.5)
+        ax1.set_xticklabels(lbls1, rotation=32, ha="right", fontsize=6.6)
         ax1.set_xlim(-0.6, len(sem_items) + 0.6)
-        ax1.set_ylim(43.5, 62.5)
-        ax1.set_ylabel("Official 5-Split AUPRC (%)", fontsize=7.4)
-        ax1.set_title("(a) Semantic Subsets (Official)", fontsize=7.5, fontweight="bold", loc="left")
+        ax1.set_ylim(43.5, 62.8)
+        ax1.set_yticks([45, 50, 55, 60])
+        ax1.set_ylabel("Official 5-Split AUPRC (%)", fontsize=7.5)
+        ax1.set_title("(a) Semantic Subsets (Official 5-Split)", fontsize=7.6, fontweight="bold", loc="left")
         ax1.grid(axis="y", linestyle="--", alpha=0.35)
 
         # Panel (b): Official-Split Component Variants
@@ -856,58 +856,27 @@ def build_fig3_ablation(
         ]
         x2 = np.arange(len(c_items))
         for xi, (lbl, mu, sd, col, mk) in zip(x2, c_items):
-            ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            y_off = 1.35 if xi in (2, 4) else 0.25
-            ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=5.7,
+            ax2.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.15, capsize=2.5, markersize=4.8, zorder=3)
+            y_off = 0.85 if xi in (2, 4) else 0.30
+            ax2.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.1,
                      fontweight="bold" if "Default" in lbl else "normal")
         ax2.axhline(v0_p12, color="#64748B", linestyle="--", linewidth=0.9, zorder=1)
         c_handles = [
-            plt.Line2D([0], [0], marker="o", color="#64748B", linestyle="none", markersize=4.2, label="V0"),
-            plt.Line2D([0], [0], marker="^", color=PALETTE["blue"], linestyle="none", markersize=4.2, label="Moment-MLP"),
-            plt.Line2D([0], [0], marker="D", color=PALETTE["vermillion"], linestyle="none", markersize=4.2, label="Ours-9D"),
+            plt.Line2D([0], [0], marker="o", color="#64748B", linestyle="none", markersize=4.3, label="V0"),
+            plt.Line2D([0], [0], marker="^", color=PALETTE["blue"], linestyle="none", markersize=4.3, label="Moment-MLP"),
+            plt.Line2D([0], [0], marker="D", color=PALETTE["vermillion"], linestyle="none", markersize=4.3, label="Ours-9D"),
             plt.Line2D([0], [0], color="#64748B", linestyle="--", linewidth=0.9, label=f"V0 = {v0_p12:.2f}%"),
         ]
         ax2.legend(
-            handles=c_handles, loc="upper left", ncol=2, fontsize=6.5,
+            handles=c_handles, loc="upper left", ncol=2, fontsize=6.1,
             frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.22, columnspacing=0.50, handletextpad=0.20,
+            borderpad=0.20, columnspacing=0.50, handletextpad=0.22,
         )
         ax2.set_xticks(x2)
-        ax2.set_xticklabels([c[0] for c in c_items], rotation=34, ha="right", fontsize=6.5)
-        ax2.set_xlim(-0.6, len(c_items) - 0.15)
-        ax2.set_ylim(43.5, 65.5)
-        ax2.set_ylabel("Official 5-Split AUPRC (%)", fontsize=7.4)
-        ax2.set_title("(b) Components (Official)", fontsize=7.5, fontweight="bold", loc="left")
+        ax2.set_xticklabels([c[0] for c in c_items], rotation=32, ha="right", fontsize=6.6)
+        ax2.set_xlim(-0.55, len(c_items) - 0.35)
+        ax2.set_title("(b) Component Ablation (Official 5-Split)", fontsize=7.6, fontweight="bold", loc="left")
         ax2.grid(axis="y", linestyle="--", alpha=0.35)
-
-        # Panel (c): Record-Disjoint 2x2 Norm Grid
-        grid_items = [
-            ("PreNorm", b1["PreNorm-NoInputLN"]["m2"], b1["PreNorm-NoInputLN"]["m2_std"]),
-            ("PreNorm+InLN", b1["PreNorm-InputLN"]["m2"], b1["PreNorm-InputLN"]["m2_std"]),
-            ("PostNorm", b1["PostNorm-NoInputLN"]["m2"], b1["PostNorm-NoInputLN"]["m2_std"]),
-            ("PostNorm+InLN", b1["PostNorm-InputLN"]["m2"], b1["PostNorm-InputLN"]["m2_std"]),
-        ]
-        x3 = np.arange(len(grid_items))
-        for xi, (lbl, mu, sd) in zip(x3, grid_items):
-            ax3.errorbar(xi, mu, yerr=sd, fmt="s", color=PALETTE["sky_blue"], ecolor=PALETTE["sky_blue"],
-                         elinewidth=1.1, capsize=2.4, markersize=4.6, zorder=3)
-            y_off = 0.90 if xi == 0 else (0.25 if xi in (1, 3) else 0.30)
-            ax3.text(xi, mu + sd + y_off, f"{mu:.2f}", ha="center", va="bottom", fontsize=6.0)
-        ax3.set_xticks(x3)
-        ax3.set_xticklabels([g[0] for g in grid_items], rotation=34, ha="right", fontsize=6.5)
-        ax3.set_xlim(-0.65, 3.65)
-        ax3.set_ylim(46.5, 61.5)
-        ax3.set_ylabel("Disjoint 5-Fold AUPRC (%)", fontsize=7.4)
-        ax3.set_title("(c) 2$\\times$2 Norm (Disjoint)", fontsize=7.5, fontweight="bold", loc="left")
-        ax3.grid(axis="y", linestyle="--", alpha=0.35)
-
-        fig.get_layout_engine().set(w_pad=5.0 / 72.0, wspace=0.05)
-        fig.draw_without_rendering()
-        renderer = fig.canvas.get_renderer()
-        p2_right = ax2.get_position().x1
-        p3_tight_left = ax3.get_tightbbox(renderer).transformed(fig.transFigure.inverted()).x0
-        x_sep = 0.5 * (p2_right + p3_tight_left)
-        fig.add_artist(plt.Line2D([x_sep, x_sep], [0.06, 0.94], transform=fig.transFigure, color="#94A3B8", linestyle="--", linewidth=1.0))
 
         rep = save_figure(fig, OUT_DIR / "fig3_p12_ablation", formats=formats, dpi=600)
         plt.close(fig)
@@ -1160,7 +1129,7 @@ def main() -> None:
     reports = []
     reports.extend(build_fig1_architecture())
     reports.extend(build_fig2_benchmarks(official, formats=formats))
-    reports.extend(build_fig3_ablation(main_res, cal_res, mlp_base_res, formats=formats))
+    reports.extend(build_fig3_ablation(main_res, mlp_base_res, formats=formats))
     reports.extend(build_fig4_dropout(main_res, mlp_base_res, formats=formats))
     reports.extend(build_fig5_loso_and_occlusion(official, supp_res, formats=formats))
 
