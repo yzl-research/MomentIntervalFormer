@@ -26,6 +26,7 @@ class MomentIntervalFormer(nn.Module):
     a Pre-Norm Transformer encoder. Branch B computes closed-form per-channel summary
     descriptors exclusively over observed entries (M_{i,c} = 1) in float32, followed by
     gated channel embedding, single-layer channel self-attention, and dual pooling.
+    Defaults to compact 9-D observed moments (`mom_dim=9`, matching primary Ours-9D).
     """
 
     def __init__(
@@ -39,7 +40,7 @@ class MomentIntervalFormer(nn.Module):
         n_layers=2,
         dropout=0.2,
         use_moments=True,
-        mom_dim=14,
+        mom_dim=9,
         keep_indices=None,
         use_gate=True,
         use_chan_attn=True,

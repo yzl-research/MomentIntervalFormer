@@ -732,17 +732,17 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]]) -> lis
             t_txt = f"{t_min:.0f}–{t_max:.0f} s" if t_max < 1000 else f"{t_min/1000:.1f}–{t_max/1000:.1f} ks"
             if mk == "Hi-Patch":
                 ax_t.text(
-                    t_min * 0.76, yi, t_txt, va="center", ha="right", fontsize=6.5,
+                    t_min * 0.68, yi, t_txt, va="center", ha="right", fontsize=6.5,
                     fontweight="normal", color="#111827",
                 )
             else:
                 ax_t.text(
-                    t_max * 1.25, yi, t_txt, va="center", ha="left", fontsize=6.5,
+                    t_max * 1.38, yi, t_txt, va="center", ha="left", fontsize=6.5,
                     fontweight="bold" if mk == "Ours-9D" else "normal", color="#111827",
                 )
 
         ax_t.set_xscale("log")
-        ax_t.set_xlim(9.5, 48000.0)
+        ax_t.set_xlim(9.0, 56000.0)
         ax_t.set_xticks([10, 100, 1000, 10000])
         ax_t.set_xticklabels([r"$10^1$", r"$10^2$", r"$10^3$", r"$10^4$"])
         ax_t.set_yticks(y)
@@ -938,8 +938,8 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any]) -
             zord = 6 if is_default else (4 if is_v0 else 3)
 
             if is_default or is_v0:
-                ax1.fill_between(rates, auc_m - auc_s, auc_m + auc_s, color=col, alpha=0.14, linewidth=0, zorder=1)
-                ax2.fill_between(rates, prc_m - prc_s, prc_m + prc_s, color=col, alpha=0.14, linewidth=0, zorder=1)
+                ax1.fill_between(rates, auc_m - auc_s, auc_m + auc_s, color=col, alpha=0.09, linewidth=0, zorder=1)
+                ax2.fill_between(rates, prc_m - prc_s, prc_m + prc_s, color=col, alpha=0.09, linewidth=0, zorder=1)
 
             ax1.plot(rates, auc_m, color=col, linestyle=ls, marker=mk, linewidth=lw, markersize=ms,
                      markeredgecolor="white", markeredgewidth=0.5, label=lbl, zorder=zord)
@@ -1010,8 +1010,8 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
     ]
     top_chans = supp_res["blocks"]["block5_occlusion_5fold"]["top12_channels"][:10]
     with plt.rc_context(PAPER_RC):
-        fig = plt.figure(figsize=(FIG_WIDTH_IN, 4.00), layout="constrained")
-        gs = fig.add_gridspec(2, 2, width_ratios=[1.12, 1.0], height_ratios=[1.25, 3.6], wspace=0.06, hspace=0.24)
+        fig = plt.figure(figsize=(FIG_WIDTH_IN, 4.15), layout="constrained")
+        gs = fig.add_gridspec(2, 2, width_ratios=[1.12, 1.0], height_ratios=[1.22, 3.6], wspace=0.06, hspace=0.34)
 
         ax_loso = fig.add_subplot(gs[:, 0])
         ax_gcs = fig.add_subplot(gs[0, 1])
@@ -1103,9 +1103,21 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_rest.grid(axis="x", linestyle="--", alpha=0.35)
         h_leg, l_leg = ax_gcs.get_legend_handles_labels()
         ax_rest.legend(
-            h_leg, l_leg, loc="upper center", bbox_to_anchor=(0.45, -0.17),
+            h_leg, l_leg, loc="upper center", bbox_to_anchor=(0.45, -0.20),
             ncol=2, fontsize=6.4, frameon=True, facecolor="white", edgecolor="#CBD5E1",
             borderpad=0.28, columnspacing=0.65, handletextpad=0.30,
+        )
+
+        fig.draw_without_rendering()
+        renderer = fig.canvas.get_renderer()
+        g_bot = ax_gcs.get_tightbbox(renderer).transformed(fig.transFigure.inverted()).y0
+        r_pos = ax_rest.get_position()
+        y_brk = 0.5 * (g_bot + r_pos.y1)
+        fig.add_artist(plt.Line2D([r_pos.x0, r_pos.x1], [y_brk, y_brk], transform=fig.transFigure, color="#94A3B8", linestyle="--", linewidth=0.9))
+        fig.text(
+            0.5 * (r_pos.x0 + r_pos.x1), y_brk, " scale break ",
+            ha="center", va="center", fontsize=6.0, color="#475569",
+            bbox=dict(boxstyle="square,pad=0.10", facecolor="white", edgecolor="none"),
         )
 
         rep = save_figure(fig, OUT_DIR / "fig5_loso_and_occlusion", formats=("pdf", "eps", "png"), dpi=600)
