@@ -1,14 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Official External Baselines on PAM-NoOverlap (5F) & PAM-LOSO (8F).
+"""Official External Baselines on Record-Disjoint P19 (5-Fold CV).
 
-Benchmarks 4 native-classification official repositories under strict data, split,
-standardization, and metric parity on PAMAP2 (N = 2,620, T = 600, C = 17, D_s = 0, 8 classes):
-  1. BorgwardtLab/Set_Functions_for_Time_Series (SeFT, DeepSetAttentionModel, 8-class softmax, TF 2.21)
-  2. reml-lab/mTAN                              (enc_mtan_classif, 8-class head)
-  3. imJiawen/Warpformer                        (Hie_Encoder, warp_num=[0, 120, 600], 8-class head)
-  4. mims-harvard/Raindrop                      (Raindrop_v2, static=False, d_static=0, n_classes=8)
+Benchmarks 4 native-classification official repositories under strict data, static-feature
+(6-D), split, and metric parity on PhysioNet-2019 Sepsis (N = 39,088, T = 60, C = 34, D_s = 6):
+  1. BorgwardtLab/Set_Functions_for_Time_Series (SeFT, DeepSetAttentionModel, TF 2.21)
+  2. reml-lab/mTAN                              (enc_mtan_classif + aligned 6-D static head)
+  3. imJiawen/Warpformer                        (Hie_Encoder + aligned 6-D static head)
+  4. mims-harvard/Raindrop                      (Raindrop_v2, d_static = 6, static = True)
 
-Also verifies Ours-9D exact parity on PAM-NoOverlap Fold 1 and PAM-LOSO Fold 0.
+Process isolation guarantees zero CUDA/framework conflicts:
+  - Phase A (--phase parity): Builds P19 cache, verifies Ours-9D Fold-1 parity, and runs
+    1-batch smoke tests for mTAN, Warpformer, and Raindrop_v2 in a clean PyTorch subprocess.
+  - Phase B (--phase seft): Runs 5-fold SeFT-Official in an isolated TF 2.21 + tf-keras
+    subprocess on GPU 0 before releasing all GPU memory.
+  - Phase C (default driver): Launches dual-GPU T4x2 PyTorch spawn workers with explicit
+    torch.cuda.set_device(gpu_idx) for mTAND+Static, Warpformer+Static, and Raindrop_v2.
 """
 
 import argparse
@@ -28,47 +34,33 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t as t_dist
 from scipy.stats import ttest_rel
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
 T_START = time.time()
 OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
 WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
-SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_part1_results.json")
-OOF_PATH = os.path.join(OUT_DIR, "official_pam_part1_oof.npz")
-PARITY_PATH = os.path.join(WORK_DIR, "pam_parity.json")
-SHAS_PATH = os.path.join(WORK_DIR, "pam_repo_shas.json")
-SEFT_JSON = os.path.join(OUT_DIR, "pam_seft.json")
-SEFT_OOF = os.path.join(OUT_DIR, "pam_oof_seft.npz")
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_baselines_results.json")
+OOF_PATH = os.path.join(OUT_DIR, "official_p19_part1_oof.npz")
+PARITY_PATH = os.path.join(WORK_DIR, "p19_parity.json")
+SHAS_PATH = os.path.join(WORK_DIR, "p19_repo_shas.json")
+SEFT_JSON = os.path.join(OUT_DIR, "p19_seft.json")
+SEFT_OOF = os.path.join(OUT_DIR, "p19_oof_seft.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
 DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
-PAM_CACHE = os.path.join(DATA_ROOT, "pam_no_subj.npz")
+P19_CACHE = os.path.join(DATA_ROOT, "p19_cache.npz")
+SEEDS = [43, 44, 45, 46, 47]
 
-OURS_PAM_REFS = {
-    "PAM-NoOverlap": {
-        "Ours-9D": {
-            "raw1": [92.5573, 91.0305, 93.8931, 94.8473, 91.2214],
-            "raw2": [92.3818, 90.9004, 93.8883, 94.8983, 91.1438],
-            "sec_per_fold": 31.1,
-        },
-        "Ours-14D": {
-            "raw1": [92.5573, 91.4122, 92.9389, 95.2290, 91.2214],
-            "raw2": [92.4942, 91.3454, 92.9142, 95.2567, 90.9187],
-            "sec_per_fold": 31.1,
-        },
-    },
-    "PAM-LOSO": {
-        "Ours-9D": {
-            "raw1": [84.7403, 84.7701, 90.2834, 89.7898, 84.8315, 82.8402, 90.6627, 65.0838],
-            "raw2": [84.3045, 83.8187, 77.9370, 89.6792, 83.9951, 81.8262, 89.4629, 58.5003],
-            "sec_per_fold": 33.3,
-        },
-        "Ours-14D": {
-            "raw1": [84.7403, 90.5172, 91.0931, 88.5886, 84.5506, 85.5030, 94.2771, 66.7598],
-            "raw2": [84.4839, 89.9662, 78.0557, 88.3666, 83.6057, 84.8072, 93.5421, 62.6766],
-            "sec_per_fold": 33.5,
-        },
-    },
+OURS9D_P19_REF = {
+    "raw1": [93.1154, 93.3565, 92.3100, 93.4533, 93.1213],
+    "raw2": [59.5663, 59.6180, 55.9515, 64.0679, 58.6871],
+    "sec_per_fold": 52.2,
+}
+
+OURS14D_P19_REF = {
+    "raw1": [93.8648, 93.6423, 92.5813, 93.0100, 94.0110],
+    "raw2": [62.4304, 61.3300, 59.1451, 60.5902, 60.6661],
+    "sec_per_fold": 51.3,
 }
 
 
@@ -83,28 +75,31 @@ def save_json(path, obj):
     os.replace(tmp, path)
 
 
-def compute_multiclass_metrics(y_true, probs):
-    p = np.nan_to_num(probs.astype(np.float64), nan=1.0 / 8.0, posinf=1.0, neginf=0.0)
-    pred_cls = p.argmax(axis=-1)
-    acc = accuracy_score(y_true, pred_cls) * 100.0
-    macro_f1 = f1_score(y_true, pred_cls, average="macro") * 100.0
-    onehot = np.eye(p.shape[1], dtype=np.float64)[y_true]
-    brier = float(np.mean(np.sum((p - onehot) ** 2, axis=-1)))
-    return float(acc), float(macro_f1), brier
+def compute_metrics(y_true, y_prob):
+    p = np.nan_to_num(y_prob.astype(np.float64), nan=0.5, posinf=1.0, neginf=0.0)
+    auroc = roc_auc_score(y_true, p) * 100.0
+    auprc = average_precision_score(y_true, p) * 100.0
+    brier = brier_score_loss(y_true, np.clip(p, 0.0, 1.0))
+    return float(auroc), float(auprc), float(brier)
 
 
-def summarize_folds(m1_l, m2_l, br_l):
+def summarize_5fold(m1_l, m2_l, br_l):
     a1 = np.array(m1_l, dtype=np.float64)
     a2 = np.array(m2_l, dtype=np.float64)
     ab = np.array(br_l, dtype=np.float64)
     n = len(a1)
-    m1, m2, mb = float(a1.mean()), float(a2.mean()), float(ab.mean())
+    m1 = float(a1.mean())
     s1 = float(a1.std(ddof=1)) if n > 1 else 0.0
+    m2 = float(a2.mean())
     s2 = float(a2.std(ddof=1)) if n > 1 else 0.0
+    mb = float(ab.mean())
     sb = float(ab.std(ddof=1)) if n > 1 else 0.0
-    tc = float(t_dist.ppf(0.975, df=n - 1)) if n > 1 else 0.0
-    c1 = tc * s1 / math.sqrt(n) if n > 1 else 0.0
-    c2 = tc * s2 / math.sqrt(n) if n > 1 else 0.0
+    if n > 1:
+        tc = float(t_dist.ppf(0.975, df=n - 1))
+        c1 = tc * s1 / math.sqrt(n)
+        c2 = tc * s2 / math.sqrt(n)
+    else:
+        c1, c2 = 0.0, 0.0
     return {
         "n_folds": n,
         "raw1": [round(float(x), 4) for x in a1],
@@ -133,12 +128,12 @@ def paired_compare(ref_name, ref1, ref2, m1_l, m2_l):
     return {
         "vs": ref_name,
         "n": n,
-        "delta_acc": round(float(d1.mean()), 4),
-        "pt_acc": round(float(ttest_rel(r1, a1).pvalue), 6),
-        "d_acc": round(float(d1.mean() / max(d1.std(ddof=1), 1e-12)), 2),
-        "delta_f1": round(float(d2.mean()), 4),
-        "pt_f1": round(float(ttest_rel(r2, a2).pvalue), 6),
-        "d_f1": round(float(d2.mean() / max(d2.std(ddof=1), 1e-12)), 2),
+        "delta_auroc": round(float(d1.mean()), 4),
+        "pt_auroc": round(float(ttest_rel(r1, a1).pvalue), 6),
+        "d_auroc": round(float(d1.mean() / max(d1.std(ddof=1), 1e-12)), 2),
+        "delta_auprc": round(float(d2.mean()), 4),
+        "pt_auprc": round(float(ttest_rel(r2, a2).pvalue), 6),
+        "d_auprc": round(float(d2.mean() / max(d2.std(ddof=1), 1e-12)), 2),
     }
 
 
@@ -178,6 +173,7 @@ def ensure_pyg_packages():
             mod = __import__(imp)
             installed[pkg] = getattr(mod, "__version__", "unknown")
         except ImportError:
+            print(f"[*] Installing missing package: {pkg} ...", flush=True)
             subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
             mod = __import__(imp)
             installed[pkg] = getattr(mod, "__version__", "unknown")
@@ -223,58 +219,61 @@ def inject_torch_sparse_shim():
 
 
 # ---------------------------------------------------------------------------
-# Exact PAM-NoOverlap & PAM-LOSO Data Pipeline (Zero-Leakage)
+# Record-Disjoint P19 Data Pipeline
 # ---------------------------------------------------------------------------
 
 
-def resolve_pam_dir():
-    for d in (os.path.join(DATA_ROOT, "pamap2"), DATA_ROOT):
-        if os.path.isdir(d) and glob.glob(os.path.join(d, "*.dat")):
-            return d
-    hits = sorted(glob.glob(os.path.join(DATA_ROOT, "**", "*.dat"), recursive=True))
+def resolve_p19_csv():
+    candidates = [
+        os.path.join(DATA_ROOT, "p19", "Dataset.csv"),
+        os.path.join(DATA_ROOT, "Dataset.csv"),
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    hits = sorted(glob.glob(os.path.join(DATA_ROOT, "**", "Dataset.csv"), recursive=True))
     if hits:
-        return os.path.dirname(hits[0])
-    raise FileNotFoundError(f"Could not locate PAMAP2 .dat files under {DATA_ROOT}")
+        return hits[0]
+    raise FileNotFoundError(f"Could not find P19 Dataset.csv under {DATA_ROOT}")
 
 
-def build_pam_nooverlap():
-    if os.path.exists(PAM_CACHE):
-        d = np.load(PAM_CACHE)
-        return d["X"], d["M"], d["T"], d["y"], d["subj"]
-    pam_dir = resolve_pam_dir()
+def build_p19_cache():
+    if os.path.exists(P19_CACHE):
+        d = np.load(P19_CACHE)
+        return d["X"], d["M"], d["T"], d["S"], d["y"]
+    csv_path = resolve_p19_csv()
     os.makedirs(DATA_ROOT, exist_ok=True)
-    cols = [4, 5, 6, 10, 11, 12, 21, 22, 23, 27, 28, 29, 38, 39, 40, 44, 45]
-    keep_acts = {1: 0, 2: 1, 3: 2, 4: 3, 6: 4, 7: 5, 16: 6, 17: 7}
-    dats = sorted(glob.glob(os.path.join(pam_dir, "*.dat")))[:8]
-    Xs, Ms, Ts, ys, subjs = [], [], [], [], []
-    for sid, dpath in enumerate(dats):
-        arr = np.loadtxt(dpath)
-        acts = arr[:, 1].astype(int)
-        ts = arr[:, 0].astype(np.float32)
-        vals = arr[:, cols].astype(np.float32)
-        for i in range(0, len(arr) - 600 + 1, 600):
-            u, c = np.unique(acts[i : i + 600], return_counts=True)
-            maj = int(u[c.argmax()])
-            if maj in keep_acts:
-                xw = vals[i : i + 600]
-                mw = (~np.isnan(xw)).astype(np.float32)
-                xw = np.nan_to_num(xw, 0.0)
-                tw = (ts[i : i + 600] - ts[i]).astype(np.float32)
-                Xs.append(xw)
-                Ms.append(mw)
-                Ts.append(tw)
-                ys.append(keep_acts[maj])
-                subjs.append(sid)
-    X = np.stack(Xs).astype(np.float32)
-    M = np.stack(Ms).astype(np.float32)
-    T = np.stack(Ts).astype(np.float32)
-    y = np.array(ys, dtype=np.int64)
-    subj = np.array(subjs, dtype=np.int64)
-    rng = np.random.RandomState(42)
-    M = M * (rng.rand(*M.shape) >= 0.6).astype(np.float32)
-    X = X * M
-    np.savez(PAM_CACHE, X=X, M=M, T=T, y=y, subj=subj)
-    return X, M, T, y, subj
+    df = pd.read_csv(csv_path)
+    ts_cols = list(df.columns[2:36])
+    st_cols = ["Age", "Gender", "Unit1", "Unit2", "HospAdmTime", "ICULOS"]
+    pids = df["Patient_ID"].to_numpy()
+    _, idx_start, counts = np.unique(pids, return_index=True, return_counts=True)
+    order = np.argsort(idx_start)
+    idx_start, counts = idx_start[order], counts[order]
+    vals_all = df[ts_cols].to_numpy(dtype=np.float32)
+    t_all = df["Hour"].to_numpy(dtype=np.float32)
+    st_all = df[st_cols].to_numpy(dtype=np.float32)
+    y_all = df["SepsisLabel"].to_numpy(dtype=np.float32)
+    keep = (counts > 1) & (counts < 60)
+    N = int(keep.sum())
+    X = np.zeros((N, 60, len(ts_cols)), dtype=np.float32)
+    M = np.zeros((N, 60, len(ts_cols)), dtype=np.float32)
+    T = np.zeros((N, 60), dtype=np.float32)
+    S = np.zeros((N, len(st_cols)), dtype=np.float32)
+    y = np.zeros(N, dtype=np.int64)
+    j = 0
+    for s0, ln in zip(idx_start, counts):
+        if 1 < ln < 60:
+            xw = vals_all[s0 : s0 + ln]
+            mw = (~np.isnan(xw)).astype(np.float32)
+            X[j, :ln] = np.nan_to_num(xw, 0.0)
+            M[j, :ln] = mw
+            T[j, :ln] = np.nan_to_num(t_all[s0 : s0 + ln], 0.0)
+            S[j] = np.nan_to_num(st_all[s0], 0.0)
+            y[j] = 1 if y_all[s0 : s0 + ln].max() > 0 else 0
+            j += 1
+    np.savez(P19_CACHE, X=X, M=M, T=T, S=S, y=y)
+    return X, M, T, S, y
 
 
 def _standardize_splits(Xtr, Mtr, Ttr, Str, ytr, Xva, Mva, Tva, Sva, yva, Xte, Mte, Tte, Ste, yte):
@@ -282,10 +281,15 @@ def _standardize_splits(Xtr, Mtr, Ttr, Str, ytr, Xva, Mva, Tva, Sva, yva, Xte, M
     mf = (Xtr * Mtr).sum(axis=(0, 1)) / obs_cnt
     stdf = np.sqrt((((Xtr - mf) * Mtr) ** 2).sum(axis=(0, 1)) / obs_cnt)
     stdf = np.where(stdf < 1e-6, 1.0, stdf)
+    has_s = Str.shape[-1] > 0
+    if has_s:
+        ms, ss = Str.mean(axis=0), Str.std(axis=0)
+        ss = np.where(ss < 1e-6, 1.0, ss)
 
     def norm(Xa, Ma, Sa):
         Xn = np.nan_to_num(np.where(Ma > 0, (Xa - mf) / stdf, 0.0).astype(np.float32), 0.0)
-        return Xn, Ma, Sa
+        Sn = np.nan_to_num(((Sa - ms) / ss).astype(np.float32), 0.0) if has_s else Sa
+        return Xn, Ma, Sn
 
     Xtr, Mtr, Str = norm(Xtr, Mtr, Str)
     Xva, Mva, Sva = norm(Xva, Mva, Sva)
@@ -302,40 +306,22 @@ def _disjoint_5fold_indices(y, split_idx_1based):
     return trainval_idx[tr_rel], trainval_idx[va_rel], ite
 
 
-def load_pam_split(ds_name, split_idx):
-    X, M, T, y, subj = build_pam_nooverlap()
-    S = np.zeros((len(y), 0), dtype=np.float32)
-    if ds_name == "PAM-NoOverlap":
-        itr, iva, ite = _disjoint_5fold_indices(y, split_idx)
-        return _standardize_splits(
-            X[itr], M[itr], T[itr], S[itr], y[itr],
-            X[iva], M[iva], T[iva], S[iva], y[iva],
-            X[ite], M[ite], T[ite], S[ite], y[ite],
-        )
-    if ds_name == "PAM-LOSO":
-        m_te = subj == split_idx
-        m_va = subj == ((split_idx + 1) % 8)
-        m_tr = ~(m_te | m_va)
-        return _standardize_splits(
-            X[m_tr], M[m_tr], T[m_tr], S[m_tr], y[m_tr],
-            X[m_va], M[m_va], T[m_va], S[m_va], y[m_va],
-            X[m_te], M[m_te], T[m_te], S[m_te], y[m_te],
-        )
-    raise ValueError(ds_name)
-
-
-def split_iter(ds_name):
-    if ds_name == "PAM-NoOverlap":
-        return [(f, f, 42 + f) for f in range(1, 6)]
-    return [(f, f, 42 + f + 1) for f in range(8)]
+def load_p19_disjoint(split_idx_1based):
+    X, M, T, S, y = build_p19_cache()
+    itr, iva, ite = _disjoint_5fold_indices(y, split_idx_1based)
+    return _standardize_splits(
+        X[itr], M[itr], T[itr], S[itr], y[itr],
+        X[iva], M[iva], T[iva], S[iva], y[iva],
+        X[ite], M[ite], T[ite], S[ite], y[ite],
+    )
 
 
 # ---------------------------------------------------------------------------
-# PyTorch Model Builders (Multi-Class, D_s = 0)
+# PyTorch Model Definitions & Fold Runners
 # ---------------------------------------------------------------------------
 
 
-def build_official_mtan(d_inp, n_classes, t_max, device):
+def build_official_mtan(d_inp, d_stat, t_max, device):
     import torch
     import torch.nn as nn
 
@@ -356,28 +342,35 @@ def build_official_mtan(d_inp, n_classes, t_max, device):
     ).to(device)
     core.classifier = nn.Identity()
 
-    class MTANOfficialMulti(nn.Module):
-        def __init__(self, encoder, n_cls, t_scale, nhid=128):
+    class MTANOfficialWithStatic(nn.Module):
+        def __init__(self, encoder, d_s, t_scale, nhid=128, dropout=0.2):
             super().__init__()
             self.encoder = encoder
             self.t_scale = float(max(t_scale, 1.0))
+            self.has_stat = d_s > 0
+            self.stat_proj = (
+                nn.Sequential(nn.Linear(d_s, 32), nn.GELU(), nn.Dropout(dropout)) if self.has_stat else None
+            )
+            in_d = nhid + (32 if self.has_stat else 0)
             self.classifier = nn.Sequential(
-                nn.Linear(nhid, 300),
+                nn.Linear(in_d, 300),
                 nn.ReLU(),
                 nn.Linear(300, 300),
                 nn.ReLU(),
-                nn.Linear(300, n_cls),
+                nn.Linear(300, 2),
             )
 
-        def forward(self, xb, mb, tb, sb=None):
+        def forward(self, xb, mb, tb, sb):
             x_cat = torch.cat([xb.float(), mb.float()], dim=-1)
             t_norm = torch.clamp(tb.float() / self.t_scale, 0.0, 1.0)
             z = self.encoder(x_cat, t_norm)
             if z.ndim == 1:
                 z = z.unsqueeze(0)
+            if self.has_stat:
+                z = torch.cat([z, self.stat_proj(sb.float())], dim=-1)
             return self.classifier(z)
 
-    return MTANOfficialMulti(core, n_classes, t_max).to(device)
+    return MTANOfficialWithStatic(core, d_stat, t_max).to(device)
 
 
 def compute_warpformer_tau(tp_np, mask_np, t_max):
@@ -394,7 +387,7 @@ def compute_warpformer_tau(tp_np, mask_np, t_max):
     return np.nan_to_num(tmp * mask_np, 0.0).astype(np.float32)
 
 
-def build_official_warpformer(d_inp, n_classes, device):
+def build_official_warpformer(d_inp, d_stat, device):
     import torch
     import torch.nn as nn
 
@@ -407,7 +400,7 @@ def build_official_warpformer(d_inp, n_classes, device):
         device=device,
         task="physio",
         num_types=d_inp,
-        n_classes=n_classes,
+        n_classes=2,
         d_model=64,
         d_inner_hid=64,
         d_k=8,
@@ -415,7 +408,7 @@ def build_official_warpformer(d_inp, n_classes, device):
         n_head=1,
         n_layers=3,
         dropout=0.0,
-        warp_num=[0, 120, 600],
+        warp_num=[0, 12, 60],
         hourly=False,
         nonneg_trans="sigmoid",
         input_only=False,
@@ -430,19 +423,23 @@ def build_official_warpformer(d_inp, n_classes, device):
         opt=opt, num_types=d_inp, d_model=64, d_inner=64, n_layers=3, n_head=1, d_k=8, d_v=8, dropout=0.0
     ).to(device)
 
-    class WarpformerOfficialMulti(nn.Module):
-        def __init__(self, encoder, n_cls):
+    class WarpformerAlignedWithStatic(nn.Module):
+        def __init__(self, encoder, d_s):
             super().__init__()
             self.encoder = encoder
-            self.cls = nn.Linear(64, n_cls)
+            self.has_stat = d_s > 0
+            self.stat_proj = nn.Sequential(nn.Linear(d_s, 32), nn.GELU(), nn.Dropout(0.2)) if self.has_stat else None
+            self.cls = nn.Linear(64 + (32 if self.has_stat else 0), 2)
 
-        def forward(self, xb, mb, tp_norm, taub, sb=None):
+        def forward(self, xb, mb, tp_norm, taub, sb):
             valid_steps = mb.sum(dim=(0, 2)) > 0
             lmax = int(torch.where(valid_steps)[0].max().item()) + 1 if valid_steps.any() else 1
             z0 = self.encoder(tp_norm[:, :lmax], xb[:, :lmax], mb[:, :lmax], tau=taub[:, :lmax])
+            if self.has_stat:
+                z0 = torch.cat([z0, self.stat_proj(sb.float())], dim=-1)
             return self.cls(z0)
 
-    return WarpformerOfficialMulti(enc, n_classes).to(device)
+    return WarpformerAlignedWithStatic(enc, d_stat).to(device)
 
 
 def prepare_official_raindrop_module():
@@ -467,7 +464,7 @@ def prepare_official_raindrop_module():
     return Raindrop_v2
 
 
-def build_official_raindrop(d_inp, n_classes, max_len, device):
+def build_official_raindrop(d_inp, d_stat, max_len, device):
     import torch
 
     Raindrop_v2 = prepare_official_raindrop_module()
@@ -480,19 +477,19 @@ def build_official_raindrop(d_inp, n_classes, max_len, device):
         nlayers=2,
         dropout=0.2,
         max_len=max_len,
-        d_static=0,
+        d_static=d_stat,
         MAX=100,
         perc=0.5,
         aggreg="mean",
-        n_classes=n_classes,
+        n_classes=2,
         global_structure=global_structure,
         sensor_wise_mask=False,
-        static=False,
+        static=True,
     ).to(device)
 
 
 # ---------------------------------------------------------------------------
-# Phase A (--phase parity): PAM Cache, Ours-9D Parity & Smoke Checks
+# Phase A (--phase parity): P19 Parity & Smoke Tests (Clean PyTorch Subprocess)
 # ---------------------------------------------------------------------------
 
 
@@ -515,10 +512,11 @@ def run_phase_parity():
     repo_shas = setup_official_repos()
     save_json(SHAS_PATH, repo_shas)
 
-    X, M, T, y, subj = build_pam_nooverlap()
+    X, M, T, S, y = build_p19_cache()
+    t_global_max = float(T.max())
     print(
-        f"[*] PAM cache OK: shape={X.shape}, classes={len(np.unique(y))}, subjects={len(np.unique(subj))}, "
-        f"T_range=[{float(T.min()):.2f}, {float(T.max()):.2f}], torch={torch.__version__}, pkgs={pkgs}",
+        f"[*] P19 cache OK: shape={X.shape}, pos={int(y.sum())}/{len(y)} ({100.0 * y.mean():.2f}%), "
+        f"T_range=[{float(T.min()):.1f}, {t_global_max:.1f}], torch={torch.__version__}, pkgs={pkgs}",
         flush=True,
     )
 
@@ -534,7 +532,7 @@ def run_phase_parity():
             return torch.cat([torch.sin(ang), torch.cos(ang)], dim=-1)
 
     class MomentIntervalFormer9D(nn.Module):
-        def __init__(self, d_inp, d_stat=0, num_classes=8, d_model=64, d_c=48, n_heads=4, n_layers=2, dropout=0.2):
+        def __init__(self, d_inp, d_stat, num_classes=1, d_model=64, d_c=48, n_heads=4, n_layers=2, dropout=0.2):
             super().__init__()
             self.has_stat = d_stat > 0
             self.val_proj = nn.Linear(d_inp * 2, d_model)
@@ -555,7 +553,8 @@ def run_phase_parity():
             )
             self.chan_norm = nn.LayerNorm(d_c)
             self.chan_pool = nn.Linear(d_c, 1, bias=False)
-            in_head = d_model + d_c * 2
+            self.stat_proj = nn.Sequential(nn.Linear(d_stat, 32), nn.GELU(), nn.Dropout(dropout)) if self.has_stat else None
+            in_head = d_model + d_c * 2 + (32 if self.has_stat else 0)
             self.head = nn.Sequential(nn.Linear(in_head, 64), nn.GELU(), nn.Dropout(dropout), nn.Linear(64, num_classes))
 
         @staticmethod
@@ -576,7 +575,7 @@ def run_phase_parity():
                 t_exp = tf.unsqueeze(-1).expand(B, T_l, C)
                 last_v = torch.where(has1, xf.gather(1, il.unsqueeze(1)).squeeze(1), 0.0)
                 t_l, t_f = t_exp.gather(1, il.unsqueeze(1)).squeeze(1), t_exp.gather(1, ifi.unsqueeze(1)).squeeze(1)
-                t_end = torch.where(step_valid, tf, 0.0).max(dim=1).values.clamp(min=1.0).unsqueeze(1)
+                t_end = torch.where(sv := step_valid, tf, 0.0).max(dim=1).values.clamp(min=1.0).unsqueeze(1)
                 rec = torch.where(has1, (t_end - t_l) / t_end, 1.0).clamp(0.0, 1.0)
                 spn = torch.where(has2, (t_l - t_f) / t_end, 0.0).clamp(0.0, 1.0)
                 return torch.stack(
@@ -584,7 +583,7 @@ def run_phase_parity():
                     dim=-1,
                 )
 
-        def forward(self, x, m, t, s=None):
+        def forward(self, x, m, t, s):
             sv = m.sum(dim=-1) > 0
             if (~sv.any(dim=-1)).any():
                 sv = sv.clone()
@@ -596,99 +595,84 @@ def run_phase_parity():
             zc = self.chan_norm(self.chan_attn((self.mom_proj(d9) + self.chan_embed) * torch.sigmoid(self.rel_gate(d9))))
             cw = torch.softmax(self.chan_pool(zc).float(), dim=1).to(zc.dtype)
             oc = (m.sum(dim=1) > 0.5).unsqueeze(-1).to(zc.dtype)
-            return self.head(torch.cat([ht, (zc * cw).sum(dim=1), (zc * oc).sum(dim=1) / oc.sum(dim=1).clamp(min=1.0)], dim=-1))
+            feats = [ht, (zc * cw).sum(dim=1), (zc * oc).sum(dim=1) / oc.sum(dim=1).clamp(min=1.0)]
+            if self.has_stat:
+                feats.append(self.stat_proj(s))
+            return self.head(torch.cat(feats, dim=-1)).squeeze(-1)
 
+    tr, va, te, di, ds = load_p19_disjoint(1)
+    _seed_pt(43)
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    mdl = MomentIntervalFormer9D(di, ds).to(dev)
+    tr_ld = DataLoader(TensorDataset(*[torch.from_numpy(a) for a in tr]), batch_size=256, shuffle=True)
+    va_ld = DataLoader(TensorDataset(*[torch.from_numpy(a) for a in va]), batch_size=512, shuffle=False)
+    te_ld = DataLoader(TensorDataset(*[torch.from_numpy(a) for a in te]), batch_size=512, shuffle=False)
+    opt = torch.optim.AdamW(mdl.parameters(), lr=1e-3, weight_decay=1e-3)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=20, eta_min=1e-5)
+    pos_w = float((tr[4] == 0).sum()) / max(float((tr[4] == 1).sum()), 1.0)
+    crit = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([pos_w], device=dev))
+    scaler = torch.amp.GradScaler("cuda", enabled=(dev.type == "cuda"))
 
-    def _run_parity(ds_name, sp_idx, ref_acc, ref_f1):
-        tr, va, te, di, _ = load_pam_split(ds_name, sp_idx)
-        _seed_pt(43)
-        mdl = MomentIntervalFormer9D(di, 0, num_classes=8).to(dev)
-        tr_ld = DataLoader(TensorDataset(*[torch.from_numpy(a) for a in tr]), batch_size=64, shuffle=True)
-        va_ld = DataLoader(TensorDataset(*[torch.from_numpy(a) for a in va]), batch_size=128, shuffle=False)
-        te_ld = DataLoader(TensorDataset(*[torch.from_numpy(a) for a in te]), batch_size=128, shuffle=False)
-        opt = torch.optim.AdamW(mdl.parameters(), lr=1e-3, weight_decay=1e-3)
-        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=25, eta_min=1e-5)
-        crit = nn.CrossEntropyLoss()
-        scaler = torch.amp.GradScaler("cuda", enabled=(dev.type == "cuda"))
-
-        def _ev(ld):
-            mdl.eval()
-            ps, ys = [], []
-            with torch.no_grad():
-                for xb, mb, tb, sb, yb in ld:
-                    with torch.amp.autocast("cuda", dtype=torch.float16, enabled=(dev.type == "cuda")):
-                        logits = mdl(xb.to(dev), mb.to(dev), tb.to(dev))
-                    ps.append(torch.softmax(logits.float(), dim=-1).cpu().numpy())
-                    ys.append(yb.numpy())
-            p, ya = np.concatenate(ps), np.concatenate(ys)
-            pred = p.argmax(axis=-1)
-            return accuracy_score(ya, pred) * 100.0, f1_score(ya, pred, average="macro") * 100.0
-
-        best_v, best_st, t0 = -1.0, None, time.time()
-        for _ in range(25):
-            mdl.train()
-            for xb, mb, tb, sb, yb in tr_ld:
-                opt.zero_grad(set_to_none=True)
+    def _ev(ld):
+        mdl.eval()
+        ps, ys = [], []
+        with torch.no_grad():
+            for xb, mb, tb, sb, yb in ld:
                 with torch.amp.autocast("cuda", dtype=torch.float16, enabled=(dev.type == "cuda")):
-                    loss = crit(mdl(xb.to(dev), mb.to(dev), tb.to(dev)), yb.long().to(dev))
-                scaler.scale(loss).backward()
-                scaler.unscale_(opt)
-                torch.nn.utils.clip_grad_norm_(mdl.parameters(), 1.0)
-                scaler.step(opt)
-                scaler.update()
-            sched.step()
-            v1, _ = _ev(va_ld)
-            if v1 > best_v:
-                best_v = v1
-                best_st = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-        mdl.load_state_dict(best_st)
-        t1, t2 = _ev(te_ld)
-        p_cnt = _cnt(mdl)
-        del mdl, opt, crit, scaler
-        if dev.type == "cuda":
-            torch.cuda.empty_cache()
-        return {
-            "params": p_cnt,
-            "acc": round(float(t1), 4),
-            "ref_acc": ref_acc,
-            "diff_acc": round(float(t1 - ref_acc), 4),
-            "macro_f1": round(float(t2), 4),
-            "ref_f1": ref_f1,
-            "diff_f1": round(float(t2 - ref_f1), 4),
-            "sec": round(time.time() - t0, 1),
-        }
+                    logits = mdl(xb.to(dev), mb.to(dev), tb.to(dev), sb.to(dev))
+                ps.append(torch.sigmoid(logits.float()).cpu().numpy())
+                ys.append(yb.numpy())
+        p, ya = np.concatenate(ps), np.concatenate(ys)
+        return roc_auc_score(ya, p) * 100.0, average_precision_score(ya, p) * 100.0
 
-    p_no = _run_parity("PAM-NoOverlap", 1, OURS_PAM_REFS["PAM-NoOverlap"]["Ours-9D"]["raw1"][0], OURS_PAM_REFS["PAM-NoOverlap"]["Ours-9D"]["raw2"][0])
-    p_lo = _run_parity("PAM-LOSO", 0, OURS_PAM_REFS["PAM-LOSO"]["Ours-9D"]["raw1"][0], OURS_PAM_REFS["PAM-LOSO"]["Ours-9D"]["raw2"][0])
+    best_v, best_st, t0 = -1.0, None, time.time()
+    for _ in range(20):
+        mdl.train()
+        for xb, mb, tb, sb, yb in tr_ld:
+            opt.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=(dev.type == "cuda")):
+                loss = crit(mdl(xb.to(dev), mb.to(dev), tb.to(dev), sb.to(dev)), yb.float().to(dev))
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            torch.nn.utils.clip_grad_norm_(mdl.parameters(), 1.0)
+            scaler.step(opt)
+            scaler.update()
+        sched.step()
+        v1, _ = _ev(va_ld)
+        if v1 > best_v:
+            best_v = v1
+            best_st = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
+    mdl.load_state_dict(best_st)
+    t1, t2 = _ev(te_ld)
+    p_cnt = _cnt(mdl)
+    del mdl, opt, crit, scaler
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
 
-    # 1-batch forward/backward smoke checks for mTAND, Warpformer, Raindrop_v2
-    tr1, _, _, di1, _ = load_pam_split("PAM-NoOverlap", 1)
-    t_max = max(float(tr1[2].max()), 1.0)
-    xb0 = torch.from_numpy(tr1[0][:4]).to(dev)
-    mb0 = torch.from_numpy(tr1[1][:4]).to(dev)
-    tb0 = torch.from_numpy(tr1[2][:4]).to(dev)
-    tp0 = torch.from_numpy(np.clip(tr1[2][:4] / t_max, 0.0, 1.0).astype(np.float32)).to(dev)
-    tau0 = torch.from_numpy(compute_warpformer_tau(tr1[2][:4], tr1[1][:4], t_max)).to(dev)
-    lens0 = torch.from_numpy(np.maximum((tr1[1][:4].sum(axis=-1) > 0).sum(axis=1), 1).astype(np.int64)).to(dev)
-    src0 = torch.from_numpy(np.concatenate([tr1[0][:4], tr1[1][:4]], axis=-1).astype(np.float32)).to(dev)
+    # 1-batch smoke tests for all 3 PyTorch official baselines
+    t_max = max(float(tr[2].max()), 1.0)
+    xb0 = torch.from_numpy(tr[0][:4]).to(dev)
+    mb0 = torch.from_numpy(tr[1][:4]).to(dev)
+    tb0 = torch.from_numpy(tr[2][:4]).to(dev)
+    sb0 = torch.from_numpy(tr[3][:4]).to(dev)
+    tp0 = torch.from_numpy(np.clip(tr[2][:4] / t_max, 0.0, 1.0).astype(np.float32)).to(dev)
+    tau0 = torch.from_numpy(compute_warpformer_tau(tr[2][:4], tr[1][:4], t_max)).to(dev)
+    lens0 = torch.from_numpy(np.maximum((tr[1][:4].sum(axis=-1) > 0).sum(axis=1), 1).astype(np.int64)).to(dev)
+    src0 = torch.from_numpy(np.concatenate([tr[0][:4], tr[1][:4]], axis=-1).astype(np.float32)).to(dev)
 
-    m_mt = build_official_mtan(di1, 8, t_max, dev)
-    o_mt = m_mt(xb0, mb0, tb0)
-    o_mt.sum().backward()
-    mt_p = _cnt(m_mt)
+    m_mt = build_official_mtan(di, ds, t_max, dev)
+    o_mt = m_mt(xb0, mb0, tb0, sb0)
+    mt_params = _cnt(m_mt)
     del m_mt, o_mt
 
-    m_wf = build_official_warpformer(di1, 8, dev)
-    o_wf = m_wf(xb0, mb0, tp0, tau0)
-    o_wf.sum().backward()
-    wf_p = _cnt(m_wf)
+    m_wf = build_official_warpformer(di, ds, dev)
+    o_wf = m_wf(xb0, mb0, tp0, tau0, sb0)
+    wf_params = _cnt(m_wf)
     del m_wf, o_wf
 
-    m_rd = build_official_raindrop(di1, 8, tr1[0].shape[1], dev)
-    o_rd, _, _ = m_rd(src0.permute(1, 0, 2), None, tb0.permute(1, 0), lens0)
-    o_rd.sum().backward()
-    rd_p = _cnt(m_rd)
+    m_rd = build_official_raindrop(di, ds, tr[0].shape[1], dev)
+    o_rd, _, _ = m_rd(src0.permute(1, 0, 2), sb0, tb0.permute(1, 0), lens0)
+    rd_params = _cnt(m_rd)
     del m_rd, o_rd
     if dev.type == "cuda":
         torch.cuda.empty_cache()
@@ -699,21 +683,29 @@ def run_phase_parity():
         "torch_version": torch.__version__,
         "packages": pkgs,
         "repo_shas": repo_shas,
-        "pam_shape": list(X.shape),
-        "parity_pam_nooverlap_f1": p_no,
-        "parity_pam_loso_f0": p_lo,
-        "smoke_params": {"mTAND": mt_p, "Warpformer": wf_p, "Raindrop_v2": rd_p},
+        "p19_shape": list(X.shape),
+        "p19_pos": int(y.sum()),
+        "ours9d_params": p_cnt,
+        "auroc": round(float(t1), 4),
+        "ref_auroc": OURS9D_P19_REF["raw1"][0],
+        "diff_auroc": round(float(t1 - OURS9D_P19_REF["raw1"][0]), 4),
+        "auprc": round(float(t2), 4),
+        "ref_auprc": OURS9D_P19_REF["raw2"][0],
+        "diff_auprc": round(float(t2 - OURS9D_P19_REF["raw2"][0]), 4),
+        "sec": round(time.time() - t0, 1),
+        "smoke_params": {"mTAND": mt_params, "Warpformer": wf_params, "Raindrop_v2": rd_params},
     }
     save_json(PARITY_PATH, out)
     print(
-        f"[*] Parity PAM-NoOverlap F1: Acc={p_no['acc']:.4f} (diff={p_no['diff_acc']:+.4f}) | "
-        f"PAM-LOSO F0: Acc={p_lo['acc']:.4f} (diff={p_lo['diff_acc']:+.4f}) | Smoke: {out['smoke_params']}",
+        f"[*] Parity F1 (Ours-9D P19): AUROC={t1:.4f}% (diff={out['diff_auroc']:+.4f}), "
+        f"AUPRC={t2:.4f}% (diff={out['diff_auprc']:+.4f}), params={p_cnt:,d}, {out['sec']}s | "
+        f"Smoke params: {out['smoke_params']}",
         flush=True,
     )
 
 
 # ---------------------------------------------------------------------------
-# Phase B (--phase seft): Isolated TF 2.21 Official SeFT Runner (PAM)
+# Phase B (--phase seft): Isolated TF 2.21 Official SeFT 5-Fold Runner
 # ---------------------------------------------------------------------------
 
 
@@ -761,20 +753,20 @@ def patch_seft_repo(seft_root):
         f.write(txt)
 
 
-def convert_split_to_seft_tuples_pam(X, M, T, S, y):
+def convert_split_to_seft_tuples_p19(X, M, T, S, y):
+    # P19 Hour is already in hours [0..59]
     N = X.shape[0]
-    t_sec = T.astype(np.float32)
-    demo_dummy = np.zeros((N, 1), dtype=np.float32)  # zero-information placeholder for D_s=0
+    t_hr = T.astype(np.float32)
     times_list, vals_list, meas_list = [], [], []
     lengths = np.zeros(N, dtype=np.int32)
     for i in range(N):
         ti, ci = np.nonzero(M[i] > 0.5)
         k = len(ti)
         lengths[i] = k
-        times_list.append(t_sec[i, ti])
+        times_list.append(t_hr[i, ti])
         vals_list.append(X[i, ti, ci])
         meas_list.append(ci.astype(np.int32))
-    return demo_dummy, times_list, vals_list, meas_list, lengths, y.astype(np.int32)
+    return S.astype(np.float32), times_list, vals_list, meas_list, lengths, y.astype(np.float32)
 
 
 def make_seft_batch(demo, times_l, vals_l, meas_l, lengths, y, idxs):
@@ -817,12 +809,12 @@ def run_phase_seft():
     from seft.models.deep_set_attention import DeepSetAttentionModel
 
     tf_gpus = [g.name for g in tf.config.list_physical_devices("GPU")]
-    print(f"[*] Phase B SeFT-Official PAM | TF={tf.__version__} | GPUs={tf_gpus}", flush=True)
+    print(f"[*] Phase B SeFT-Official | TF={tf.__version__} | GPUs={tf_gpus}", flush=True)
 
-    def _build_seft(n_modalities=17, n_classes=8):
+    def _build_seft(n_modalities):
         mdl = DeepSetAttentionModel(
-            output_activation="softmax",
-            output_dims=n_classes,
+            output_activation="sigmoid",
+            output_dims=1,
             n_phi_layers=4,
             phi_width=128,
             n_psi_layers=2,
@@ -843,93 +835,98 @@ def run_phase_seft():
         return mdl
 
     # 1-batch gradient smoke check
-    tr1, _, _, di1, _ = load_pam_split("PAM-NoOverlap", 1)
-    tr1_c = convert_split_to_seft_tuples_pam(*tr1)
+    tr1, _, _, di1, _ = load_p19_disjoint(1)
+    tr1_c = convert_split_to_seft_tuples_p19(*tr1)
     xb_s, yb_s = make_seft_batch(*tr1_c, np.arange(4))
-    m_smk = _build_seft(di1, 8)
-    loss_fn = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=False)
+    m_smk = _build_seft(di1)
     with tf.GradientTape() as tape:
         pr_s = m_smk([tf.constant(a) for a in xb_s], training=True)
-        loss_s = tf.reduce_mean(loss_fn(tf.constant(yb_s), pr_s))
+        loss_s = tf.reduce_mean(tf.keras.losses.binary_crossentropy(tf.constant(yb_s[:, None]), pr_s))
     grads = tape.gradient(loss_s, m_smk.trainable_variables)
-    assert any(g is not None for g in grads), "No gradients in SeFT PAM smoke test!"
+    assert any(g is not None for g in grads), "No gradients in SeFT smoke test!"
     n_params = int(sum(np.prod(v.shape) for v in m_smk.trainable_variables))
-    print(f"  [SeFT PAM Smoke OK] d_inp={di1}, out={tuple(pr_s.shape)}, params={n_params:,}", flush=True)
+    print(f"  [SeFT Smoke OK] d_inp={di1}, params={n_params:,}", flush=True)
 
-    out_obj = {"tf_version": tf.__version__, "tf_gpus": tf_gpus, "params": n_params, "datasets": {"PAM-NoOverlap": [], "PAM-LOSO": []}, "errors": {}}
+    out_obj = {"tf_version": tf.__version__, "tf_gpus": tf_gpus, "params": n_params, "folds": [], "errors": {}}
     oofs = {}
 
-    for ds_name in ("PAM-NoOverlap", "PAM-LOSO"):
-        for f_label, sp_idx, seed in split_iter(ds_name):
-            try:
-                np.random.seed(seed)
-                tf.keras.utils.set_random_seed(seed)
-                tr, va, te, di, _ = load_pam_split(ds_name, sp_idx)
-                tr_c = convert_split_to_seft_tuples_pam(*tr)
-                va_c = convert_split_to_seft_tuples_pam(*va)
-                te_c = convert_split_to_seft_tuples_pam(*te)
+    for sp in range(1, 6):
+        seed = SEEDS[sp - 1]
+        np.random.seed(seed)
+        tf.keras.utils.set_random_seed(seed)
+        tr, va, te, di, _ = load_p19_disjoint(sp)
+        tr_c = convert_split_to_seft_tuples_p19(*tr)
+        va_c = convert_split_to_seft_tuples_p19(*va)
+        te_c = convert_split_to_seft_tuples_p19(*te)
 
-                mdl = _build_seft(di, 8)
-                opt = tf.keras.optimizers.Adam(learning_rate=1e-3)
+        mdl = _build_seft(di)
+        opt = tf.keras.optimizers.Adam(learning_rate=1e-3)
+        ytr = tr_c[5]
+        pos_w = float((ytr == 0).sum()) / max(float((ytr == 1).sum()), 1.0)
 
-                def _predict_all(split_c, bsz=32):
-                    n = len(split_c[4])
-                    ps = []
-                    for st in range(0, n, bsz):
-                        idxs = np.arange(st, min(st + bsz, n))
-                        xb, _ = make_seft_batch(*split_c, idxs)
-                        pr = mdl([tf.constant(a) for a in xb], training=False).numpy()
-                        ps.append(pr)
-                    return np.concatenate(ps, axis=0)
+        def _predict_all(split_c, bsz=256):
+            n = len(split_c[4])
+            ps = []
+            for st in range(0, n, bsz):
+                idxs = np.arange(st, min(st + bsz, n))
+                xb, _ = make_seft_batch(*split_c, idxs)
+                pr = mdl([tf.constant(a) for a in xb], training=False).numpy().reshape(-1)
+                ps.append(pr)
+            return np.concatenate(ps, axis=0)
 
-                @tf.function(reduce_retracing=True)
-                def _train_step(demo_b, t_b, v_b, m_b, len_b, y_b):
-                    with tf.GradientTape() as tape:
-                        pred = mdl([demo_b, t_b, v_b, m_b, len_b], training=True)
-                        pred_c = tf.clip_by_value(pred, 1e-7, 1.0 - 1e-7)
-                        loss = tf.reduce_mean(loss_fn(y_b, pred_c))
-                    grads = tape.gradient(loss, mdl.trainable_variables)
-                    opt.apply_gradients(zip(grads, mdl.trainable_variables))
-                    return loss
+        @tf.function(reduce_retracing=True)
+        def _train_step(demo_b, t_b, v_b, m_b, len_b, y_b, sw_b):
+            with tf.GradientTape() as tape:
+                pred = mdl([demo_b, t_b, v_b, m_b, len_b], training=True)
+                pred_c = tf.clip_by_value(pred, 1e-7, 1.0 - 1e-7)
+                bce = tf.keras.losses.binary_crossentropy(y_b[:, None], pred_c)
+                loss = tf.reduce_mean(bce * sw_b)
+            grads = tape.gradient(loss, mdl.trainable_variables)
+            opt.apply_gradients(zip(grads, mdl.trainable_variables))
+            return loss
 
-                best_v, best_weights = -1.0, None
-                n_tr, bs = len(tr_c[4]), 16
-                t0 = time.time()
-                rng = np.random.RandomState(seed)
-                for ep in range(1, 26):
-                    perm = rng.permutation(n_tr)
-                    for st in range(0, n_tr, bs):
-                        idxs = perm[st : st + bs]
-                        xb, yb = make_seft_batch(*tr_c, idxs)
-                        _train_step(
-                            tf.constant(xb[0]), tf.constant(xb[1]), tf.constant(xb[2]),
-                            tf.constant(xb[3]), tf.constant(xb[4]), tf.constant(yb),
-                        )
-                    pv = _predict_all(va_c)
-                    v1 = accuracy_score(va_c[5], pv.argmax(axis=-1)) * 100.0
-                    if v1 > best_v:
-                        best_v = v1
-                        best_weights = [w.copy() for w in mdl.get_weights()]
-                    if ep in (1, 13, 25):
-                        print(f"  [SeFT-Official {ds_name} F{f_label} ep {ep:2d}/25] ValAcc={v1:.2f}%", flush=True)
+        best_v, best_weights = -1.0, None
+        n_tr, bs = len(tr_c[4]), 256
+        t0 = time.time()
+        rng = np.random.RandomState(seed)
+        for ep in range(1, 21):
+            ep_t0 = time.time()
+            perm = rng.permutation(n_tr)
+            for st in range(0, n_tr, bs):
+                idxs = perm[st : st + bs]
+                xb, yb = make_seft_batch(*tr_c, idxs)
+                sw = np.where(yb > 0.5, pos_w, 1.0).astype(np.float32)
+                _train_step(
+                    tf.constant(xb[0]), tf.constant(xb[1]), tf.constant(xb[2]),
+                    tf.constant(xb[3]), tf.constant(xb[4]), tf.constant(yb), tf.constant(sw),
+                )
+            pv = _predict_all(va_c)
+            v1 = roc_auc_score(va_c[5], pv) * 100.0
+            if v1 > best_v:
+                best_v = v1
+                best_weights = [w.copy() for w in mdl.get_weights()]
+            if ep in (1, 10, 20):
+                print(f"  [SeFT-Official F{sp} ep {ep:2d}/20] Val={v1:.2f}% ({time.time() - ep_t0:.1f}s)", flush=True)
 
-                mdl.set_weights(best_weights)
-                pte = _predict_all(te_c)
-                acc, mf1, br = compute_multiclass_metrics(te_c[5], pte)
-                rec = {
-                    "fold": f_label, "seed": seed, "val_acc": round(best_v, 4),
-                    "acc": round(acc, 4), "macro_f1": round(mf1, 4), "brier": round(br, 5),
-                    "sec": round(time.time() - t0, 1), "eff_bs": bs, "params": n_params,
-                }
-                out_obj["datasets"][ds_name].append(rec)
-                oofs[f"SeFT_{ds_name}_f{f_label}"] = pte
-                print(f"  [SeFT-Official | {ds_name} F{f_label}] Acc={acc:.2f}% MacroF1={mf1:.2f}% ({rec['sec']:.1f}s)", flush=True)
-            except Exception:
-                out_obj["errors"][f"SeFT_{ds_name}_f{f_label}"] = traceback.format_exc()
-                print(f"  ERR SeFT {ds_name} F{f_label}:\n{out_obj['errors'][f'SeFT_{ds_name}_f{f_label}']}", flush=True)
-            save_json(SEFT_JSON, out_obj)
-            if oofs:
-                np.savez_compressed(SEFT_OOF, **oofs)
+        mdl.set_weights(best_weights)
+        pte = _predict_all(te_c)
+        t1, t2, br = compute_metrics(te_c[5], pte)
+        rec = {
+            "fold": sp,
+            "seed": seed,
+            "val_auroc": round(best_v, 4),
+            "auroc": round(t1, 4),
+            "auprc": round(t2, 4),
+            "brier": round(br, 5),
+            "sec": round(time.time() - t0, 1),
+            "eff_bs": bs,
+            "params": n_params,
+        }
+        out_obj["folds"].append(rec)
+        oofs[f"SeFT_f{sp}"] = pte
+        save_json(SEFT_JSON, out_obj)
+        np.savez_compressed(SEFT_OOF, **oofs)
+        print(f"  [SeFT-Official | F{sp}/5] AUROC={t1:.4f}% AUPRC={t2:.4f}% ({rec['sec']:.1f}s)", flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -947,11 +944,12 @@ def _seed_torch(seed):
     torch.backends.cudnn.benchmark = False
 
 
-def run_mtan_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, bs=64, lr=1e-3, log_prefix="[GPU0]"):
+def run_mtan_fold(fold_idx, tr, va, te, di, ds, device, epochs=20, bs=128, lr=1e-3, log_prefix="[GPU0]"):
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader, TensorDataset
 
+    seed = SEEDS[fold_idx - 1]
     _seed_torch(seed)
     t_max = max(float(tr[2].max()), 1.0)
     tr_ds = TensorDataset(*[torch.from_numpy(a) for a in tr])
@@ -960,24 +958,26 @@ def run_mtan_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, 
 
     def _run(eff_bs):
         accum = max(1, bs // eff_bs)
-        mdl = build_official_mtan(di, 8, t_max, device)
+        mdl = build_official_mtan(di, ds, t_max, device)
         n_params = int(sum(p.numel() for p in mdl.parameters() if p.requires_grad))
         tr_ld = DataLoader(tr_ds, batch_size=eff_bs, shuffle=True)
-        va_ld = DataLoader(va_ds, batch_size=max(eff_bs * 2, 64), shuffle=False)
-        te_ld = DataLoader(te_ds, batch_size=max(eff_bs * 2, 64), shuffle=False)
+        va_ld = DataLoader(va_ds, batch_size=max(eff_bs * 2, 128), shuffle=False)
+        te_ld = DataLoader(te_ds, batch_size=max(eff_bs * 2, 128), shuffle=False)
         opt = torch.optim.AdamW(mdl.parameters(), lr=lr, weight_decay=1e-3)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-5)
-        crit = nn.CrossEntropyLoss()
+        ytr = tr[4]
+        pos_w = float((ytr == 0).sum()) / max(float((ytr == 1).sum()), 1.0)
+        crit = nn.CrossEntropyLoss(weight=torch.tensor([1.0, pos_w], device=device))
 
         def _eval(ld):
             mdl.eval()
             ps, ys = [], []
             with torch.no_grad():
                 for xb, mb, tb, sb, yb in ld:
-                    logits = mdl(xb.to(device), mb.to(device), tb.to(device))
-                    ps.append(torch.softmax(logits.float(), dim=-1).cpu().numpy())
+                    logits = mdl(xb.to(device), mb.to(device), tb.to(device), sb.to(device))
+                    ps.append(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().numpy())
                     ys.append(yb.numpy())
-            return np.concatenate(ps, axis=0), np.concatenate(ys, axis=0)
+            return np.concatenate(ps), np.concatenate(ys)
 
         best_v, best_st = -1.0, None
         t0 = time.time()
@@ -985,7 +985,7 @@ def run_mtan_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, 
             mdl.train()
             opt.zero_grad(set_to_none=True)
             for bi, (xb, mb, tb, sb, yb) in enumerate(tr_ld):
-                logits = mdl(xb.to(device), mb.to(device), tb.to(device))
+                logits = mdl(xb.to(device), mb.to(device), tb.to(device), sb.to(device))
                 loss = crit(logits, yb.long().to(device)) / float(accum)
                 loss.backward()
                 if (bi + 1) % accum == 0 or (bi + 1) == len(tr_ld):
@@ -994,18 +994,18 @@ def run_mtan_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, 
                     opt.zero_grad(set_to_none=True)
             sched.step()
             pv, yv = _eval(va_ld)
-            v1 = accuracy_score(yv, pv.argmax(axis=-1)) * 100.0
+            v1 = roc_auc_score(yv, pv) * 100.0
             if v1 > best_v:
                 best_v = v1
                 best_st = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-            if ep in (1, 13, 25):
-                print(f"{log_prefix} [mTAND-Official {ds_name} F{fold_label} ep {ep:2d}/25] ValAcc={v1:.2f}%", flush=True)
+            if ep in (1, 10, 20):
+                print(f"{log_prefix} [mTAND-Official+Static F{fold_idx} ep {ep:2d}/20] Val={v1:.2f}%", flush=True)
         mdl.load_state_dict(best_st)
         pte, yte = _eval(te_ld)
-        acc, mf1, br = compute_multiclass_metrics(yte, pte)
+        t1, t2, br = compute_metrics(yte, pte)
         return {
-            "fold": fold_label, "seed": seed, "val_acc": round(best_v, 4),
-            "acc": round(acc, 4), "macro_f1": round(mf1, 4), "brier": round(br, 5),
+            "fold": fold_idx, "seed": seed, "val_auroc": round(best_v, 4),
+            "auroc": round(t1, 4), "auprc": round(t2, 4), "brier": round(br, 5),
             "sec": round(time.time() - t0, 1), "eff_bs": eff_bs, "params": n_params,
         }, pte
 
@@ -1013,14 +1013,15 @@ def run_mtan_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, 
         return _run(bs)
     except torch.OutOfMemoryError:
         torch.cuda.empty_cache()
-        return _run(32)
+        return _run(max(bs // 2, 32))
 
 
-def run_warpformer_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, target_bs=64, init_bs=32, lr=1e-3, log_prefix="[GPU]"):
+def run_warpformer_fold(fold_idx, tr, va, te, di, ds, device, epochs=20, bs=64, lr=1e-3, log_prefix="[GPU]"):
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader, TensorDataset
 
+    seed = SEEDS[fold_idx - 1]
     _seed_torch(seed)
     t_max = max(float(tr[2].max()), 1.0)
 
@@ -1031,39 +1032,42 @@ def run_warpformer_fold(ds_name, fold_label, seed, tr, va, te, di, device, epoch
         return TensorDataset(
             torch.from_numpy(X), torch.from_numpy(M),
             torch.from_numpy(tp_norm), torch.from_numpy(tau),
-            torch.from_numpy(y),
+            torch.from_numpy(S), torch.from_numpy(y),
         )
 
     tr_ds, va_ds, te_ds = _prep_ds(tr), _prep_ds(va), _prep_ds(te)
 
     def _run(eff_bs):
-        accum = max(1, target_bs // eff_bs)
-        mdl = build_official_warpformer(di, 8, device)
+        accum = max(1, bs // eff_bs)
+        mdl = build_official_warpformer(di, ds, device)
         n_params = int(sum(p.numel() for p in mdl.parameters() if p.requires_grad))
+        n_enc = int(sum(p.numel() for p in mdl.encoder.parameters() if p.requires_grad))
         tr_ld = DataLoader(tr_ds, batch_size=eff_bs, shuffle=True)
-        va_ld = DataLoader(va_ds, batch_size=max(eff_bs * 2, 16), shuffle=False)
-        te_ld = DataLoader(te_ds, batch_size=max(eff_bs * 2, 16), shuffle=False)
+        va_ld = DataLoader(va_ds, batch_size=max(eff_bs * 2, 64), shuffle=False)
+        te_ld = DataLoader(te_ds, batch_size=max(eff_bs * 2, 64), shuffle=False)
         opt = torch.optim.AdamW(mdl.parameters(), lr=lr, weight_decay=1e-3)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-5)
-        crit = nn.CrossEntropyLoss()
+        ytr = tr[4]
+        pos_w = float((ytr == 0).sum()) / max(float((ytr == 1).sum()), 1.0)
+        crit = nn.CrossEntropyLoss(weight=torch.tensor([1.0, pos_w], device=device))
 
         def _eval(ld):
             mdl.eval()
             ps, ys = [], []
             with torch.no_grad():
-                for xb, mb, tpb, taub, yb in ld:
-                    logits = mdl(xb.to(device), mb.to(device), tpb.to(device), taub.to(device))
-                    ps.append(torch.softmax(logits.float(), dim=-1).cpu().numpy())
+                for xb, mb, tpb, taub, sb, yb in ld:
+                    logits = mdl(xb.to(device), mb.to(device), tpb.to(device), taub.to(device), sb.to(device))
+                    ps.append(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().numpy())
                     ys.append(yb.numpy())
-            return np.concatenate(ps, axis=0), np.concatenate(ys, axis=0)
+            return np.concatenate(ps), np.concatenate(ys)
 
         best_v, best_st = -1.0, None
         t0 = time.time()
         for ep in range(1, epochs + 1):
             mdl.train()
             opt.zero_grad(set_to_none=True)
-            for bi, (xb, mb, tpb, taub, yb) in enumerate(tr_ld):
-                logits = mdl(xb.to(device), mb.to(device), tpb.to(device), taub.to(device))
+            for bi, (xb, mb, tpb, taub, sb, yb) in enumerate(tr_ld):
+                logits = mdl(xb.to(device), mb.to(device), tpb.to(device), taub.to(device), sb.to(device))
                 loss = crit(logits, yb.long().to(device)) / float(accum)
                 loss.backward()
                 if (bi + 1) % accum == 0 or (bi + 1) == len(tr_ld):
@@ -1072,76 +1076,78 @@ def run_warpformer_fold(ds_name, fold_label, seed, tr, va, te, di, device, epoch
                     opt.zero_grad(set_to_none=True)
             sched.step()
             pv, yv = _eval(va_ld)
-            v1 = accuracy_score(yv, pv.argmax(axis=-1)) * 100.0
+            v1 = roc_auc_score(yv, pv) * 100.0
             if v1 > best_v:
                 best_v = v1
                 best_st = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-            if ep in (1, 13, 25):
-                print(f"{log_prefix} [Warpformer-Official {ds_name} F{fold_label} ep {ep:2d}/25] ValAcc={v1:.2f}%", flush=True)
+            if ep in (1, 10, 20):
+                print(f"{log_prefix} [Warpformer-Official+Static F{fold_idx} ep {ep:2d}/20] Val={v1:.2f}%", flush=True)
         mdl.load_state_dict(best_st)
         pte, yte = _eval(te_ld)
-        acc, mf1, br = compute_multiclass_metrics(yte, pte)
+        t1, t2, br = compute_metrics(yte, pte)
         return {
-            "fold": fold_label, "seed": seed, "val_acc": round(best_v, 4),
-            "acc": round(acc, 4), "macro_f1": round(mf1, 4), "brier": round(br, 5),
-            "sec": round(time.time() - t0, 1), "eff_bs": eff_bs, "params": n_params,
+            "fold": fold_idx, "seed": seed, "val_auroc": round(best_v, 4),
+            "auroc": round(t1, 4), "auprc": round(t2, 4), "brier": round(br, 5),
+            "sec": round(time.time() - t0, 1), "eff_bs": eff_bs, "params": n_params, "encoder_params": n_enc,
         }, pte
 
-    for cur_bs in (init_bs, 16, 8):
-        try:
-            return _run(cur_bs)
-        except torch.OutOfMemoryError:
-            torch.cuda.empty_cache()
-            if cur_bs == 8:
-                raise
+    try:
+        return _run(bs)
+    except torch.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        return _run(max(bs // 2, 16))
 
 
-def run_raindrop_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=25, target_bs=64, init_bs=32, lr=1e-3, log_prefix="[GPU1]"):
+def run_raindrop_fold(fold_idx, tr, va, te, di, ds, device, epochs=20, bs=256, lr=1e-3, log_prefix="[GPU1]"):
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader, TensorDataset
 
+    seed = SEEDS[fold_idx - 1]
     _seed_torch(seed)
 
     def _to_rd_ds(split_tuple):
-        X, M, T, _, y = split_tuple
+        X, M, T, S, y = split_tuple
         lengths = np.maximum((M.sum(axis=-1) > 0).sum(axis=1), 1).astype(np.int64)
         src = np.concatenate([X, M], axis=-1).astype(np.float32)
-        t_sec = T.astype(np.float32)
+        t_hr = T.astype(np.float32)  # P19 Hour is already in hours
         return TensorDataset(
-            torch.from_numpy(src), torch.from_numpy(t_sec), torch.from_numpy(lengths), torch.from_numpy(y.astype(np.int64))
+            torch.from_numpy(src), torch.from_numpy(S.astype(np.float32)),
+            torch.from_numpy(t_hr), torch.from_numpy(lengths), torch.from_numpy(y.astype(np.int64)),
         )
 
     tr_ds, va_ds, te_ds = _to_rd_ds(tr), _to_rd_ds(va), _to_rd_ds(te)
 
     def _run(eff_bs):
-        accum = max(1, target_bs // eff_bs)
-        mdl = build_official_raindrop(di, 8, tr[0].shape[1], device)
+        accum = max(1, bs // eff_bs)
+        mdl = build_official_raindrop(di, ds, tr[0].shape[1], device)
         n_params = int(sum(p.numel() for p in mdl.parameters() if p.requires_grad))
         tr_ld = DataLoader(tr_ds, batch_size=eff_bs, shuffle=True)
-        va_ld = DataLoader(va_ds, batch_size=max(eff_bs, 16), shuffle=False)
-        te_ld = DataLoader(te_ds, batch_size=max(eff_bs, 16), shuffle=False)
+        va_ld = DataLoader(va_ds, batch_size=max(eff_bs, 128), shuffle=False)
+        te_ld = DataLoader(te_ds, batch_size=max(eff_bs, 128), shuffle=False)
         opt = torch.optim.AdamW(mdl.parameters(), lr=lr, weight_decay=1e-3)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-5)
-        crit = nn.CrossEntropyLoss()
+        ytr = tr[4]
+        pos_w = float((ytr == 0).sum()) / max(float((ytr == 1).sum()), 1.0)
+        crit = nn.CrossEntropyLoss(weight=torch.tensor([1.0, pos_w], device=device))
 
         def _eval(ld):
             mdl.eval()
             ps, ys = [], []
             with torch.no_grad():
-                for srcb, tb, lenb, yb in ld:
-                    out, _, _ = mdl(srcb.permute(1, 0, 2).to(device), None, tb.permute(1, 0).to(device), lenb.to(device))
-                    ps.append(torch.softmax(out.float(), dim=-1).cpu().numpy())
+                for srcb, sb, tb, lenb, yb in ld:
+                    out, _, _ = mdl(srcb.permute(1, 0, 2).to(device), sb.to(device), tb.permute(1, 0).to(device), lenb.to(device))
+                    ps.append(torch.softmax(out.float(), dim=-1)[:, 1].cpu().numpy())
                     ys.append(yb.numpy())
-            return np.concatenate(ps, axis=0), np.concatenate(ys, axis=0)
+            return np.concatenate(ps), np.concatenate(ys)
 
         best_v, best_st = -1.0, None
         t0 = time.time()
         for ep in range(1, epochs + 1):
             mdl.train()
             opt.zero_grad(set_to_none=True)
-            for bi, (srcb, tb, lenb, yb) in enumerate(tr_ld):
-                out, _, _ = mdl(srcb.permute(1, 0, 2).to(device), None, tb.permute(1, 0).to(device), lenb.to(device))
+            for bi, (srcb, sb, tb, lenb, yb) in enumerate(tr_ld):
+                out, _, _ = mdl(srcb.permute(1, 0, 2).to(device), sb.to(device), tb.permute(1, 0).to(device), lenb.to(device))
                 loss = crit(out, yb.to(device)) / float(accum)
                 loss.backward()
                 if (bi + 1) % accum == 0 or (bi + 1) == len(tr_ld):
@@ -1150,31 +1156,82 @@ def run_raindrop_fold(ds_name, fold_label, seed, tr, va, te, di, device, epochs=
                     opt.zero_grad(set_to_none=True)
             sched.step()
             pv, yv = _eval(va_ld)
-            v1 = accuracy_score(yv, pv.argmax(axis=-1)) * 100.0
+            v1 = roc_auc_score(yv, pv) * 100.0
             if v1 > best_v:
                 best_v = v1
                 best_st = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-            if ep in (1, 13, 25):
-                print(f"{log_prefix} [Raindrop_v2-Aligned {ds_name} F{fold_label} ep {ep:2d}/25] ValAcc={v1:.2f}%", flush=True)
+            if ep in (1, 10, 20):
+                print(f"{log_prefix} [Raindrop_v2-Aligned F{fold_idx} ep {ep:2d}/20] Val={v1:.2f}%", flush=True)
         mdl.load_state_dict(best_st)
         pte, yte = _eval(te_ld)
-        acc, mf1, br = compute_multiclass_metrics(yte, pte)
+        t1, t2, br = compute_metrics(yte, pte)
         return {
-            "fold": fold_label, "seed": seed, "val_acc": round(best_v, 4),
-            "acc": round(acc, 4), "macro_f1": round(mf1, 4), "brier": round(br, 5),
+            "fold": fold_idx, "seed": seed, "val_auroc": round(best_v, 4),
+            "auroc": round(t1, 4), "auprc": round(t2, 4), "brier": round(br, 5),
             "sec": round(time.time() - t0, 1), "eff_bs": eff_bs, "params": n_params,
         }, pte
 
-    for cur_bs in (init_bs, 16, 8):
+    try:
+        return _run(bs)
+    except torch.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        return _run(max(bs // 2, 64))
+
+
+def gpu0_worker(out_json, oof_npz):
+    import torch
+
+    if torch.cuda.is_available():
+        torch.cuda.set_device(0)
+        dev = torch.device("cuda:0")
+    else:
+        dev = torch.device("cpu")
+    res = {"gpu": 0, "folds": {"mTAND-Official+Static": [], "Warpformer-Official+Static": [], "Raindrop_v2-Aligned": []}, "errors": {}}
+    oofs = {}
+
+    for f_idx in range(1, 6):
         try:
-            return _run(cur_bs)
-        except torch.OutOfMemoryError:
-            torch.cuda.empty_cache()
-            if cur_bs == 8:
-                raise
+            tr, va, te, di, ds = load_p19_disjoint(f_idx)
+            rec, probs = run_mtan_fold(f_idx, tr, va, te, di, ds, dev, bs=128, log_prefix="[GPU0]")
+            res["folds"]["mTAND-Official+Static"].append(rec)
+            oofs[f"mTAND_f{f_idx}"] = probs
+            print(f"[GPU0] [mTAND-Official+Static | F{f_idx}/5] AUROC={rec['auroc']:.2f}% AUPRC={rec['auprc']:.2f}% ({rec['sec']:.1f}s)", flush=True)
+        except Exception:
+            res["errors"][f"mTAND_f{f_idx}"] = traceback.format_exc()
+            print(f"[GPU0] ERR mTAND F{f_idx}:\n{res['errors'][f'mTAND_f{f_idx}']}", flush=True)
+        save_json(out_json, res)
+        if oofs:
+            np.savez_compressed(oof_npz, **oofs)
+
+    for f_idx in [1, 2, 3]:
+        try:
+            tr, va, te, di, ds = load_p19_disjoint(f_idx)
+            rec, probs = run_warpformer_fold(f_idx, tr, va, te, di, ds, dev, bs=64, log_prefix="[GPU0]")
+            res["folds"]["Warpformer-Official+Static"].append(rec)
+            oofs[f"WarpformerStatic_f{f_idx}"] = probs
+            print(f"[GPU0] [Warpformer-Official+Static | F{f_idx}/5] AUROC={rec['auroc']:.2f}% AUPRC={rec['auprc']:.2f}% ({rec['sec']:.1f}s)", flush=True)
+        except Exception:
+            res["errors"][f"WarpformerStatic_f{f_idx}"] = traceback.format_exc()
+            print(f"[GPU0] ERR Warpformer F{f_idx}:\n{res['errors'][f'WarpformerStatic_f{f_idx}']}", flush=True)
+        save_json(out_json, res)
+        if oofs:
+            np.savez_compressed(oof_npz, **oofs)
+
+    try:
+        tr, va, te, di, ds = load_p19_disjoint(1)
+        rec, probs = run_raindrop_fold(1, tr, va, te, di, ds, dev, bs=256, lr=1e-3, log_prefix="[GPU0]")
+        res["folds"]["Raindrop_v2-Aligned"].append(rec)
+        oofs["RaindropAligned_f1"] = probs
+        print(f"[GPU0] [Raindrop_v2-Aligned | F1/5] AUROC={rec['auroc']:.2f}% AUPRC={rec['auprc']:.2f}% ({rec['sec']:.1f}s)", flush=True)
+    except Exception:
+        res["errors"]["RaindropAligned_f1"] = traceback.format_exc()
+        print(f"[GPU0] ERR Raindrop F1:\n{res['errors']['RaindropAligned_f1']}", flush=True)
+    save_json(out_json, res)
+    if oofs:
+        np.savez_compressed(oof_npz, **oofs)
 
 
-def _exec_tasks(gpu_idx, tasks, out_json, oof_npz):
+def gpu1_worker(out_json, oof_npz, gpu_idx=1):
     import torch
 
     if torch.cuda.is_available():
@@ -1182,39 +1239,48 @@ def _exec_tasks(gpu_idx, tasks, out_json, oof_npz):
         dev = torch.device(f"cuda:{gpu_idx}")
     else:
         dev = torch.device("cpu")
-    res = {"gpu": gpu_idx, "results": {}, "errors": {}}
+    res = {"gpu": gpu_idx, "folds": {"Warpformer-Official+Static": [], "Raindrop_v2-Aligned": []}, "errors": {}}
     oofs = {}
-    for mname, ds_name, f_label, sp_idx, seed in tasks:
-        key = f"{ds_name}::{mname}"
-        res["results"].setdefault(key, [])
+
+    for f_idx in [4, 5]:
         try:
-            tr, va, te, di, _ = load_pam_split(ds_name, sp_idx)
-            if mname == "mTAND-Official":
-                rec, probs = run_mtan_fold(ds_name, f_label, seed, tr, va, te, di, dev, log_prefix=f"[GPU{gpu_idx}]")
-            elif mname == "Warpformer-Official":
-                rec, probs = run_warpformer_fold(ds_name, f_label, seed, tr, va, te, di, dev, log_prefix=f"[GPU{gpu_idx}]")
-            elif mname == "Raindrop_v2-Aligned":
-                rec, probs = run_raindrop_fold(ds_name, f_label, seed, tr, va, te, di, dev, log_prefix=f"[GPU{gpu_idx}]")
-            else:
-                raise ValueError(mname)
-            res["results"][key].append(rec)
-            oofs[f"{mname}_{ds_name}_f{f_label}"] = probs
-            print(f"[GPU{gpu_idx}] [{mname} | {ds_name} F{f_label}] Acc={rec['acc']:.2f}% MacroF1={rec['macro_f1']:.2f}% ({rec['sec']:.1f}s)", flush=True)
+            tr, va, te, di, ds = load_p19_disjoint(f_idx)
+            rec, probs = run_warpformer_fold(f_idx, tr, va, te, di, ds, dev, bs=64, log_prefix=f"[GPU{gpu_idx}]")
+            res["folds"]["Warpformer-Official+Static"].append(rec)
+            oofs[f"WarpformerStatic_f{f_idx}"] = probs
+            print(f"[GPU{gpu_idx}] [Warpformer-Official+Static | F{f_idx}/5] AUROC={rec['auroc']:.2f}% AUPRC={rec['auprc']:.2f}% ({rec['sec']:.1f}s)", flush=True)
         except Exception:
-            res["errors"][f"{key}_f{f_label}"] = traceback.format_exc()
-            print(f"[GPU{gpu_idx}] ERR {key} F{f_label}:\n{res['errors'][f'{key}_f{f_label}']}", flush=True)
+            res["errors"][f"WarpformerStatic_f{f_idx}"] = traceback.format_exc()
+            print(f"[GPU{gpu_idx}] ERR Warpformer F{f_idx}:\n{res['errors'][f'WarpformerStatic_f{f_idx}']}", flush=True)
+        save_json(out_json, res)
+        if oofs:
+            np.savez_compressed(oof_npz, **oofs)
+
+    for f_idx in [2, 3, 4, 5]:
+        try:
+            tr, va, te, di, ds = load_p19_disjoint(f_idx)
+            rec, probs = run_raindrop_fold(f_idx, tr, va, te, di, ds, dev, bs=256, lr=1e-3, log_prefix=f"[GPU{gpu_idx}]")
+            res["folds"]["Raindrop_v2-Aligned"].append(rec)
+            oofs[f"RaindropAligned_f{f_idx}"] = probs
+            print(f"[GPU{gpu_idx}] [Raindrop_v2-Aligned | F{f_idx}/5] AUROC={rec['auroc']:.2f}% AUPRC={rec['auprc']:.2f}% ({rec['sec']:.1f}s)", flush=True)
+        except Exception:
+            res["errors"][f"RaindropAligned_f{f_idx}"] = traceback.format_exc()
+            print(f"[GPU{gpu_idx}] ERR Raindrop F{f_idx}:\n{res['errors'][f'RaindropAligned_f{f_idx}']}", flush=True)
         save_json(out_json, res)
         if oofs:
             np.savez_compressed(oof_npz, **oofs)
 
 
 def main_driver():
-    print("[*] Official PAM-NoOverlap (5F) & PAM-LOSO (8F) starting...", flush=True)
+    print("[*] Official P19 (PhysioNet-2019 Sepsis) Benchmark starting...", flush=True)
+
+    # Phase A: Parity check + repo clones + smoke checks in isolated PyTorch child
     subprocess.run([sys.executable, __file__, "--phase", "parity"], check=True)
     with open(PARITY_PATH, "r", encoding="utf-8") as f:
         chk = json.load(f)
     n_gpus = int(chk.get("n_gpus", 0))
 
+    # Phase B: Official SeFT (TF 2.21) in isolated subprocess before PyTorch spawn workers
     seft_err = None
     try:
         subprocess.run([sys.executable, __file__, "--phase", "seft"], check=True)
@@ -1222,35 +1288,27 @@ def main_driver():
         seft_err = traceback.format_exc()
         print(f"[!] SeFT subprocess failed:\n{seft_err}", flush=True)
 
-    gpu0_tasks = (
-        [("mTAND-Official", "PAM-NoOverlap", f, f, 42 + f) for f in range(1, 6)]
-        + [("mTAND-Official", "PAM-LOSO", f, f, 42 + f + 1) for f in range(8)]
-        + [("Warpformer-Official", "PAM-NoOverlap", f, f, 42 + f) for f in range(1, 6)]
-        + [("Warpformer-Official", "PAM-LOSO", f, f, 42 + f + 1) for f in (0, 1)]
-        + [("Raindrop_v2-Aligned", "PAM-NoOverlap", f, f, 42 + f) for f in range(1, 6)]
-    )
-    gpu1_tasks = (
-        [("Warpformer-Official", "PAM-LOSO", f, f, 42 + f + 1) for f in range(2, 8)]
-        + [("Raindrop_v2-Aligned", "PAM-LOSO", f, f, 42 + f + 1) for f in range(8)]
-    )
-
-    out0, out1 = os.path.join(OUT_DIR, "pam_gpu0.json"), os.path.join(OUT_DIR, "pam_gpu1.json")
-    oof0, oof1 = os.path.join(OUT_DIR, "pam_oof_gpu0.npz"), os.path.join(OUT_DIR, "pam_oof_gpu1.npz")
+    # Phase C: Dual-GPU T4x2 PyTorch spawn workers (parent never initializes CUDA)
+    out0, out1 = os.path.join(OUT_DIR, "p19_gpu0.json"), os.path.join(OUT_DIR, "p19_gpu1.json")
+    oof0, oof1 = os.path.join(OUT_DIR, "p19_oof_gpu0.npz"), os.path.join(OUT_DIR, "p19_oof_gpu1.npz")
 
     if n_gpus >= 2:
         ctx = mp.get_context("spawn")
-        p0 = ctx.Process(target=_exec_tasks, args=(0, gpu0_tasks, out0, oof0))
-        p1 = ctx.Process(target=_exec_tasks, args=(1, gpu1_tasks, out1, oof1))
+        p0 = ctx.Process(target=gpu0_worker, args=(out0, oof0))
+        p1 = ctx.Process(target=gpu1_worker, args=(out1, oof1, 1))
         p0.start()
         p1.start()
         p0.join()
         p1.join()
     else:
-        _exec_tasks(0, gpu0_tasks + gpu1_tasks, out0, oof0)
+        gpu0_worker(out0, oof0)
+        gpu1_worker(out1, oof1, gpu_idx=0)
 
-    merged = {
-        "PAM-NoOverlap": {"SeFT-Official": [], "mTAND-Official": [], "Warpformer-Official": [], "Raindrop_v2-Aligned": []},
-        "PAM-LOSO": {"SeFT-Official": [], "mTAND-Official": [], "Warpformer-Official": [], "Raindrop_v2-Aligned": []},
+    merged_folds = {
+        "SeFT-Official": [],
+        "mTAND-Official+Static": [],
+        "Warpformer-Official+Static": [],
+        "Raindrop_v2-Aligned": [],
     }
     errors = {}
     if seft_err:
@@ -1259,9 +1317,7 @@ def main_driver():
     if os.path.exists(SEFT_JSON):
         with open(SEFT_JSON, "r", encoding="utf-8") as f:
             sd = json.load(f)
-        for ds_n, lst in sd.get("datasets", {}).items():
-            if ds_n in merged:
-                merged[ds_n]["SeFT-Official"].extend(lst)
+        merged_folds["SeFT-Official"].extend(sd.get("folds", []))
         errors.update(sd.get("errors", {}))
         tf_meta = {"tf_version": sd.get("tf_version"), "tf_gpus": sd.get("tf_gpus")}
 
@@ -1269,31 +1325,28 @@ def main_driver():
         if os.path.exists(p):
             with open(p, "r", encoding="utf-8") as f:
                 d = json.load(f)
-            for key, lst in d.get("results", {}).items():
-                ds_n, m_n = key.split("::")
-                merged[ds_n][m_n].extend(lst)
+            for k, lst in d.get("folds", {}).items():
+                merged_folds[k].extend(lst)
             errors.update(d.get("errors", {}))
 
-    ds_summary = {}
-    for ds_n in ("PAM-NoOverlap", "PAM-LOSO"):
-        ds_summary[ds_n] = {}
-        ref9 = OURS_PAM_REFS[ds_n]["Ours-9D"]
-        ref14 = OURS_PAM_REFS[ds_n]["Ours-14D"]
-        for m_n, lst in merged[ds_n].items():
-            if not lst:
-                continue
-            lst_sorted = sorted(lst, key=lambda r: r["fold"])
-            m1_l = [r["acc"] for r in lst_sorted]
-            m2_l = [r["macro_f1"] for r in lst_sorted]
-            br_l = [r["brier"] for r in lst_sorted]
-            t_l = [r["sec"] for r in lst_sorted]
-            s = summarize_folds(m1_l, m2_l, br_l)
-            s["params"] = lst_sorted[0]["params"]
-            s["sec_per_fold"] = round(float(np.mean(t_l)), 1)
-            s["folds"] = lst_sorted
-            s["vs_ours9d"] = paired_compare("Ours-9D", ref9["raw1"], ref9["raw2"], m1_l, m2_l)
-            s["vs_ours14d"] = paired_compare("Ours-14D", ref14["raw1"], ref14["raw2"], m1_l, m2_l)
-            ds_summary[ds_n][m_n] = s
+    models_summary = {}
+    for k, lst in merged_folds.items():
+        if not lst:
+            continue
+        lst_sorted = sorted(lst, key=lambda r: r["fold"])
+        m1_l = [r["auroc"] for r in lst_sorted]
+        m2_l = [r["auprc"] for r in lst_sorted]
+        br_l = [r["brier"] for r in lst_sorted]
+        t_l = [r["sec"] for r in lst_sorted]
+        s = summarize_5fold(m1_l, m2_l, br_l)
+        s["params"] = lst_sorted[0]["params"]
+        if "encoder_params" in lst_sorted[0]:
+            s["encoder_params"] = lst_sorted[0]["encoder_params"]
+        s["sec_per_fold"] = round(float(np.mean(t_l)), 1)
+        s["folds"] = lst_sorted
+        s["vs_ours9d"] = paired_compare("Ours-9D", OURS9D_P19_REF["raw1"], OURS9D_P19_REF["raw2"], m1_l, m2_l)
+        s["vs_ours14d"] = paired_compare("Ours-14D", OURS14D_P19_REF["raw1"], OURS14D_P19_REF["raw2"], m1_l, m2_l)
+        models_summary[k] = s
 
     all_oofs = {}
     for op in (SEFT_OOF, oof0, oof1):
@@ -1305,7 +1358,7 @@ def main_driver():
         np.savez_compressed(OOF_PATH, **all_oofs)
 
     summary = {
-        "datasets": ds_summary,
+        "dataset": "P19-Disjoint-5Fold",
         "elapsed_min": round(elapsed_min(), 2),
         "n_gpus": n_gpus,
         "gpu_names": chk.get("gpu_names", []),
@@ -1313,29 +1366,24 @@ def main_driver():
         "tf_meta": tf_meta,
         "packages": chk.get("packages", {}),
         "repo_shas": chk.get("repo_shas", {}),
-        "references": OURS_PAM_REFS,
-        "reference_parity": {
-            "PAM-NoOverlap_F1": chk.get("parity_pam_nooverlap_f1"),
-            "PAM-LOSO_F0": chk.get("parity_pam_loso_f0"),
-            "smoke_params": chk.get("smoke_params"),
-        },
+        "references": {"Ours-9D": OURS9D_P19_REF, "Ours-14D": OURS14D_P19_REF},
+        "reference_parity_fold1": chk,
+        "models": models_summary,
         "errors": errors,
     }
     save_json(SUMMARY_PATH, summary)
 
-    print(f"\n================ PAM OFFICIAL SUMMARY ({elapsed_min():.1f}m) ================", flush=True)
-    for ds_n in ("PAM-NoOverlap", "PAM-LOSO"):
-        print(f"--- {ds_n} ---", flush=True)
-        for m_n, s in ds_summary[ds_n].items():
-            v = s["vs_ours9d"]
-            p1 = f"{v['pt_acc']:.4f}" if "pt_acc" in v else "-"
-            p2 = f"{v['pt_f1']:.4f}" if "pt_f1" in v else "-"
-            print(
-                f"  {m_n:22s} | folds={s['n_folds']:2d} | params={s['params']:9,d} | "
-                f"Acc={s['m1']:.2f}±{s['s1']:.2f} (p={p1}) | "
-                f"MacroF1={s['m2']:.2f}±{s['s2']:.2f} (p={p2}) | {s['sec_per_fold']:.1f}s/fold",
-                flush=True,
-            )
+    print(f"\n================ P19-DISJOINT OFFICIAL SUMMARY ({elapsed_min():.1f}m) ================", flush=True)
+    for k, s in models_summary.items():
+        v = s["vs_ours9d"]
+        p1 = f"{v['pt_auroc']:.4f}" if "pt_auroc" in v else "-"
+        p2 = f"{v['pt_auprc']:.4f}" if "pt_auprc" in v else "-"
+        print(
+            f"{k:28s} | folds={s['n_folds']}/5 | params={s['params']:10,d} | "
+            f"AUROC={s['m1']:.2f}±{s['s1']:.2f} (p={p1}) | "
+            f"AUPRC={s['m2']:.2f}±{s['s2']:.2f} (p={p2}) | {s['sec_per_fold']:.1f}s/fold",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":
@@ -1350,18 +1398,18 @@ if __name__ == "__main__":
         WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
         os.environ["IMTS_OUT_DIR"] = OUT_DIR
         os.environ["IMTS_WORK_DIR"] = WORK_DIR
-        SUMMARY_PATH = os.path.join(OUT_DIR, "official_pam_part1_results.json")
-        OOF_PATH = os.path.join(OUT_DIR, "official_pam_part1_oof.npz")
-        PARITY_PATH = os.path.join(WORK_DIR, "pam_parity.json")
-        SHAS_PATH = os.path.join(WORK_DIR, "pam_repo_shas.json")
-        SEFT_JSON = os.path.join(OUT_DIR, "pam_seft.json")
-        SEFT_OOF = os.path.join(OUT_DIR, "pam_oof_seft.npz")
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_p19_baselines_results.json")
+        OOF_PATH = os.path.join(OUT_DIR, "official_p19_part1_oof.npz")
+        PARITY_PATH = os.path.join(WORK_DIR, "p19_parity.json")
+        SHAS_PATH = os.path.join(WORK_DIR, "p19_repo_shas.json")
+        SEFT_JSON = os.path.join(OUT_DIR, "p19_seft.json")
+        SEFT_OOF = os.path.join(OUT_DIR, "p19_oof_seft.npz")
     if args.repo_root:
         REPO_ROOT = args.repo_root
         os.environ["IMTS_REPO_ROOT"] = REPO_ROOT
     if args.data_root:
         DATA_ROOT = args.data_root
-        PAM_CACHE = os.path.join(DATA_ROOT, "pam_no_subj.npz")
+        P19_CACHE = os.path.join(DATA_ROOT, "p19_cache.npz")
         os.environ["IMTS_DATA_ROOT"] = DATA_ROOT
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(WORK_DIR, exist_ok=True)

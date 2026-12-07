@@ -37,7 +37,7 @@ T_START = time.time()
 MAX_TOTAL_MIN = 420.0
 OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
 WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
-SUMMARY_PATH = os.path.join(OUT_DIR, "official_hipatch_seft_results.json")
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_hipatch_results.json")
 OOF_HP_PATH = os.path.join(OUT_DIR, "official_hipatch_oof.npz")
 OOF_SEFT_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
@@ -432,7 +432,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 _OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
 _WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(_OUT_DIR, ".cache")
-SUMMARY_PATH = os.path.join(_OUT_DIR, "official_hipatch_seft_results.json")
+SUMMARY_PATH = os.path.join(_OUT_DIR, "official_p12_hipatch_results.json")
 OOF_SEFT_PATH = os.path.join(_OUT_DIR, "official_seft_oof.npz")
 SEFT_ROOT = os.path.join(os.environ.get("IMTS_REPO_ROOT") or os.path.join(_WORK_DIR, "official_repos"), "SeFT")
 CACHE_PATH = os.path.join(os.environ.get("IMTS_DATA_ROOT") or os.path.join(_WORK_DIR, "imts_data"), "p12_all_cache.npz")
@@ -1013,7 +1013,7 @@ if __name__ == "__main__":
         WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
         os.environ["IMTS_OUT_DIR"] = OUT_DIR
         os.environ["IMTS_WORK_DIR"] = WORK_DIR
-        SUMMARY_PATH = os.path.join(OUT_DIR, "official_hipatch_seft_results.json")
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_hipatch_results.json")
         OOF_HP_PATH = os.path.join(OUT_DIR, "official_hipatch_oof.npz")
         OOF_SEFT_PATH = os.path.join(OUT_DIR, "official_seft_oof.npz")
     if args.repo_root:

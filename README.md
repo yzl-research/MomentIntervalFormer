@@ -18,22 +18,22 @@ MomentIntervalFormer/
 │   └── training.py                             # Training loops, evaluation metrics, and paired statistical tests
 ├── scripts/
 │   ├── run_main_benchmarks.py                  # Main MomentIntervalFormer variants (V0, Ours-9D/14D), P12 semantic subsets, dropout & occlusion
-│   ├── run_p12_disjoint_and_pam_checks.py      # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
-│   ├── run_p12_disjoint_baselines_and_mlp.py   # Record-disjoint & official P12 matched 9-D Moment-MLP ablations
-│   ├── run_supplementary_controls.py           # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
-│   ├── run_branchb_shuffle_and_normte.py       # Isolated Branch-B step permutation & horizon-normalized TE controls
-│   ├── run_calibration_and_unified_controls.py # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
-│   ├── run_fp32_fairness_control.py            # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
+│   ├── eval_disjoint_and_pam_sensitivity.py    # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
+│   ├── eval_moment_mlp_ablations.py            # Record-disjoint & official P12 matched 9-D Moment-MLP ablations
+│   ├── eval_occlusion_and_controls.py          # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
+│   ├── eval_order_and_time_controls.py         # Isolated Branch-B step permutation & horizon-normalized TE controls
+│   ├── eval_calibration_and_ablations.py       # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
+│   ├── eval_fp32_runtime.py                    # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
 │   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, EPS, PNG) from ./results/
 │   ├── fig1_architecture.tex                   # Standalone TikZ architecture diagram for Fig. 1
 │   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
-│       ├── run_official_p12_complete.py        # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
+│       ├── run_official_p12_baselines.py       # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
 │       ├── run_official_seft.py                # P12-Disjoint: SeFT (TensorFlow)
 │       ├── run_official_hipatch.py             # P12-Disjoint: Hi-Patch
-│       ├── run_official_p19_part1.py           # P19-Disjoint: SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2
-│       ├── run_official_p19_part2.py           # P19-Disjoint: Hi-Patch
-│       ├── run_official_pam_part1.py           # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
-│       ├── run_official_pam_part2.py           # PAM-NoOverlap & PAM-LOSO: Hi-Patch
+│       ├── run_official_p19_baselines.py       # P19-Disjoint: SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2
+│       ├── run_official_p19_hipatch.py         # P19-Disjoint: Hi-Patch
+│       ├── run_official_pam_baselines.py       # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
+│       ├── run_official_pam_hipatch.py         # PAM-NoOverlap & PAM-LOSO: Hi-Patch
 │       ├── run_official_tpatchgnn.py           # P12 diagnostic exclusion: forecasting-native t-PatchGNN
 │       └── run_official_timecheat.py           # P12 diagnostic exclusion: multi-task TimeCHEAT (native classification interface)
 └── results/
@@ -45,15 +45,15 @@ MomentIntervalFormer/
     ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2 Part B
     ├── fp32_fairness_control.json              # Pure-FP32 accuracy & single-T4 timing (default BS & Fold-1 matched small BS)
     └── official_baselines/                     # Verbatim JSON logs for all 4-dataset official runs & P12 diagnostics
-        ├── official_p12_complete_results.json  # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
+        ├── official_p12_baselines_results.json # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
         ├── official_seft_results.json          # P12-Disjoint: SeFT
-        ├── official_hipatch_seft_results.json  # P12-Disjoint: Hi-Patch
-        ├── official_p19_part1_results.json     # P19-Disjoint: SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2
+        ├── official_p12_hipatch_results.json   # P12-Disjoint: Hi-Patch
+        ├── official_p19_baselines_results.json # P19-Disjoint: SeFT, mTAND+Static, Warpformer+Static, Raindrop_v2
         ├── official_p19_hipatch_results.json   # P19-Disjoint: Hi-Patch
-        ├── official_pam_part1_results.json     # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
+        ├── official_pam_baselines_results.json # PAM-NoOverlap & PAM-LOSO: SeFT, mTAND, Warpformer, Raindrop_v2
         ├── official_pam_hipatch_results.json   # PAM-NoOverlap & PAM-LOSO: Hi-Patch
         ├── official_tpatchgnn_results.json     # P12 diagnostic exclusion: t-PatchGNN
-        └── official_remaining_results.json     # P12 diagnostic exclusion: TimeCHEAT
+        └── official_p12_timecheat_results.json # P12 diagnostic exclusion: TimeCHEAT
 ```
 
 ## 4-Dataset x 5-Official-Repository Benchmark Summary
@@ -84,11 +84,11 @@ All external baseline runs execute the unmodified core architectures from five c
 | :--- | :--- | :--- |
 | `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Tables 1, 2, 4, A1, B1, B3; Figs. 2, 5(a) |
 | `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4; Figs. 2--5; SemGroup, sensor dropout & attribution |
-| `scripts/run_p12_disjoint_and_pam_checks.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
-| `scripts/run_p12_disjoint_baselines_and_mlp.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
-| `scripts/run_supplementary_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
-| `scripts/run_calibration_and_unified_controls.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 3(b), 5(a) |
-| `scripts/run_fp32_fairness_control.py` | `results/fp32_fairness_control.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
+| `scripts/eval_disjoint_and_pam_sensitivity.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
+| `scripts/eval_moment_mlp_ablations.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
+| `scripts/eval_occlusion_and_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
+| `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 3(c), 5(a) |
+| `scripts/eval_fp32_runtime.py` | `results/fp32_fairness_control.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -105,10 +105,10 @@ Run the built-in synthetic-data smoke checks and regenerate all five figures fro
 
 ```bash
 pip install -r requirements.txt
-python scripts/run_supplementary_controls.py --smoke_test
-python scripts/run_branchb_shuffle_and_normte.py --smoke_test
-python scripts/run_calibration_and_unified_controls.py --smoke_test
-python scripts/run_fp32_fairness_control.py --smoke_test
+python scripts/eval_occlusion_and_controls.py --smoke_test
+python scripts/eval_order_and_time_controls.py --smoke_test
+python scripts/eval_calibration_and_ablations.py --smoke_test
+python scripts/eval_fp32_runtime.py --smoke_test
 python scripts/plot_paper_figures.py
 ```
 
@@ -123,27 +123,27 @@ Each model run executed on a single NVIDIA Tesla T4 GPU (16 GB VRAM) using FP16 
 python scripts/run_main_benchmarks.py --data_root ./data > results/main_benchmarks_log.txt
 
 # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
-python scripts/run_p12_disjoint_and_pam_checks.py --data_root ./data --out_dir ./results
+python scripts/eval_disjoint_and_pam_sensitivity.py --data_root ./data --out_dir ./results
 
 # Matched 9-D Moment-MLP ablations
-python scripts/run_p12_disjoint_baselines_and_mlp.py --data_root ./data --out_dir ./results
+python scripts/eval_moment_mlp_ablations.py --data_root ./data --out_dir ./results
 
 # Unified calibration (Platt / Temperature Brier & ECE), P12 Ours-14D-NoGate, & Table B2 controls
-python scripts/run_calibration_and_unified_controls.py --data_root ./data --out_dir ./results
+python scripts/eval_calibration_and_ablations.py --data_root ./data --out_dir ./results
 
 # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing control
-python scripts/run_fp32_fairness_control.py --data_root ./data --out_dir ./results
+python scripts/eval_fp32_runtime.py --data_root ./data --out_dir ./results
 
 # 5-fold P12 occlusion sensitivity (Fig. 5b)
-python scripts/run_supplementary_controls.py --blocks 5 --data_root ./data --out_dir ./results
+python scripts/eval_occlusion_and_controls.py --blocks 5 --data_root ./data --out_dir ./results
 
 # Official external baseline runners accept --data_root, --out_dir, and --repo_root (or env vars IMTS_DATA_ROOT / IMTS_OUT_DIR / IMTS_REPO_ROOT)
-python scripts/official_baselines/run_official_p12_complete.py --data_root ./data --out_dir ./results --repo_root ./external_repos
+python scripts/official_baselines/run_official_p12_baselines.py --data_root ./data --out_dir ./results --repo_root ./external_repos
 ```
 
 For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use `torch_geometric.utils.scatter` in place of compiled `torch_scatter`, and `SeFT` runs under TensorFlow 2.21 + `tf-keras` with `seft/models/__init__.py` skipping legacy TF1 `phased_lstm.py`.
 
-## Log Provenance & Supplementary Notes
+## Notes on Historical Logs & Precision
 
 - **`Ours-14D-NoGate` PAM-LOSO cross-log provenance**: Folds `0, 1, 2, 4, 5, 6, 7` match bit-for-bit to four decimals between `results/main_benchmarks_log.txt` (`84.27±7.35% Acc / 82.96±8.98% Macro-F1`, `33.2 s/fold`) and `results/calibration_and_unified_controls.json` (`85.09±7.84% Acc / 83.97±9.49% Macro-F1`, `34.0 s/fold`); only Fold 3 (`seed=46`) shifted from `85.29% / 83.58%` to `91.89% / 91.64%` due to CUDA FP16 nondeterminism changing validation early stopping on that single-subject fold. Similarly, `Ours-14D` differs by `<=0.04%` (`85.75%/83.19%` vs. `85.79%/83.23%`).
 - **External calibration columns (`--`)**: External baseline scripts saved test-fold out-of-fold predictions (`*.npz`) without storing validation-split logits, so leakage-free validation-fitted Platt and temperature calibration are reported strictly across internal models.

@@ -97,7 +97,7 @@ class MomentIntervalFormer(nn.Module):
             self.chan_attn = (
                 nn.TransformerEncoderLayer(
                     d_model=d_c,
-                    nhead=4,
+                    nhead=n_heads,
                     dim_feedforward=d_c * 2,
                     dropout=dropout,
                     activation="gelu",
@@ -136,8 +136,8 @@ class MomentIntervalFormer(nn.Module):
             diff_x = (xf - obs_mean.unsqueeze(1)) * mf
             var_x = (diff_x ** 2).sum(dim=1) / denom
             obs_std = torch.sqrt(var_x.clamp(min=0.0) + 1e-6) * has1.float()
-            obs_min = torch.where(has1, torch.where(mf > 0.5, xf, 1e9).min(dim=1).values, 0.0)
-            obs_max = torch.where(has1, torch.where(mf > 0.5, xf, -1e9).max(dim=1).values, 0.0)
+            obs_min = torch.where(has1, torch.where(mf > 0.5, xf, float("inf")).min(dim=1).values, 0.0)
+            obs_max = torch.where(has1, torch.where(mf > 0.5, xf, float("-inf")).max(dim=1).values, 0.0)
 
             idx = torch.arange(t_len, device=xf.device, dtype=torch.long).view(1, t_len, 1).expand(bsz, t_len, c_dim)
             idx_last = torch.where(mf > 0.5, idx, -1).max(dim=1).values.clamp(min=0)

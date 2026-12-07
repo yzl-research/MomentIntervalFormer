@@ -40,7 +40,7 @@ from torch.utils.data import DataLoader, TensorDataset
 T_START = time.time()
 OUT_DIR = os.environ.get("IMTS_OUT_DIR") or "./results/official_baselines"
 WORK_DIR = os.environ.get("IMTS_WORK_DIR") or os.path.join(OUT_DIR, ".cache")
-SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_complete_results.json")
+SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_baselines_results.json")
 OOF_PATH = os.path.join(OUT_DIR, "official_p12_complete_oof.npz")
 REPO_ROOT = os.environ.get("IMTS_REPO_ROOT") or os.path.join(WORK_DIR, "official_repos")
 DATA_ROOT = os.environ.get("IMTS_DATA_ROOT") or os.path.join(WORK_DIR, "imts_data")
@@ -999,7 +999,7 @@ if __name__ == "__main__":
     if args.out_dir:
         OUT_DIR = args.out_dir
         os.environ["IMTS_OUT_DIR"] = OUT_DIR
-        SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_complete_results.json")
+        SUMMARY_PATH = os.path.join(OUT_DIR, "official_p12_baselines_results.json")
         OOF_PATH = os.path.join(OUT_DIR, "official_p12_complete_oof.npz")
     if args.repo_root:
         REPO_ROOT = args.repo_root

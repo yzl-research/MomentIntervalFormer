@@ -84,7 +84,7 @@ def main():
 
     results = {
         "meta": {
-            "script": "scripts/run_branchb_shuffle_and_normte.py",
+            "script": "scripts/eval_order_and_time_controls.py",
             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
             "seeds": "43..47",
         },

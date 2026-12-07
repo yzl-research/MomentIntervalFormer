@@ -292,7 +292,7 @@ def main():
     blocks = {int(b.strip()) for b in args.blocks.split(",") if b.strip()}
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt_path = os.path.join(args.out_dir, "supplementary_controls.json")
-    ckpt = load_json(ckpt_path, {"meta": {"script": "scripts/run_supplementary_controls.py"}, "blocks": {}})
+    ckpt = load_json(ckpt_path, {"meta": {"script": "scripts/eval_occlusion_and_controls.py"}, "blocks": {}})
 
     p12_data = build_p12_disjoint_cache(args.data_root)
     ch_names = get_p12_channel_names(args.data_root)
