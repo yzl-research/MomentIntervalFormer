@@ -1,0 +1,412 @@
+{
+  "repo_shas": {
+    "mTAN": "7a3d536",
+    "Warpformer": "377d64d",
+    "Raindrop": "892eb57"
+  },
+  "ngpus": 2,
+  "probe1_mtand_p19": {
+    "mtand_20ep_baseline": {
+      "tag": "mtand_20ep_baseline",
+      "epochs": 20,
+      "bs": 128,
+      "n_query": 128,
+      "weighted": true,
+      "params": 280610,
+      "milestones": {
+        "ep10": {
+          "best_val_auroc": 84.2013,
+          "test_auroc": 83.4978,
+          "test_auprc": 27.4603,
+          "sec": 102.5
+        },
+        "ep20": {
+          "best_val_auroc": 84.2013,
+          "test_auroc": 83.4978,
+          "test_auprc": 27.4603,
+          "sec": 203.0
+        }
+      },
+      "final": {
+        "best_val_auroc": 84.2013,
+        "test_auroc": 83.4978,
+        "test_auprc": 27.4603,
+        "sec": 203.0
+      }
+    },
+    "mtand_50ep": {
+      "tag": "mtand_50ep",
+      "epochs": 50,
+      "bs": 128,
+      "n_query": 128,
+      "weighted": true,
+      "params": 280610,
+      "milestones": {
+        "ep10": {
+          "best_val_auroc": 83.8278,
+          "test_auroc": 83.0305,
+          "test_auprc": 28.4244,
+          "sec": 100.5
+        },
+        "ep20": {
+          "best_val_auroc": 83.8278,
+          "test_auroc": 83.0305,
+          "test_auprc": 28.4244,
+          "sec": 201.0
+        },
+        "ep30": {
+          "best_val_auroc": 83.8278,
+          "test_auroc": 83.0305,
+          "test_auprc": 28.4244,
+          "sec": 301.5
+        },
+        "ep40": {
+          "best_val_auroc": 83.8278,
+          "test_auroc": 83.0305,
+          "test_auprc": 28.4244,
+          "sec": 401.9
+        },
+        "ep50": {
+          "best_val_auroc": 83.8278,
+          "test_auroc": 83.0305,
+          "test_auprc": 28.4244,
+          "sec": 502.4
+        }
+      },
+      "final": {
+        "best_val_auroc": 83.8278,
+        "test_auroc": 83.0305,
+        "test_auprc": 28.4244,
+        "sec": 502.4
+      }
+    },
+    "mtand_query60_20ep": {
+      "tag": "mtand_query60_20ep",
+      "epochs": 20,
+      "bs": 128,
+      "n_query": 60,
+      "weighted": true,
+      "params": 280610,
+      "milestones": {
+        "ep10": {
+          "best_val_auroc": 84.0839,
+          "test_auroc": 83.4907,
+          "test_auprc": 29.2882,
+          "sec": 49.9
+        },
+        "ep20": {
+          "best_val_auroc": 84.0839,
+          "test_auroc": 83.4907,
+          "test_auprc": 29.2882,
+          "sec": 99.9
+        }
+      },
+      "final": {
+        "best_val_auroc": 84.0839,
+        "test_auroc": 83.4907,
+        "test_auprc": 29.2882,
+        "sec": 99.9
+      }
+    },
+    "mtand_unweighted_20ep": {
+      "tag": "mtand_unweighted_20ep",
+      "epochs": 20,
+      "bs": 128,
+      "n_query": 128,
+      "weighted": false,
+      "params": 280610,
+      "milestones": {
+        "ep10": {
+          "best_val_auroc": 85.0901,
+          "test_auroc": 83.2384,
+          "test_auprc": 30.1861,
+          "sec": 100.5
+        },
+        "ep20": {
+          "best_val_auroc": 85.0901,
+          "test_auroc": 83.2384,
+          "test_auprc": 30.1861,
+          "sec": 201.0
+        }
+      },
+      "final": {
+        "best_val_auroc": 85.0901,
+        "test_auroc": 83.2384,
+        "test_auprc": 30.1861,
+        "sec": 201.0
+      }
+    }
+  },
+  "probe2_50ep_p12": {
+    "Ours-9D_5fold_50ep": {
+      "folds": [
+        {
+          "fold": 1,
+          "milestones": {
+            "ep20": {
+              "best_val_auroc": 87.0719,
+              "test_auroc": 85.928,
+              "test_auprc": 52.4001,
+              "sec": 38.2
+            },
+            "ep30": {
+              "best_val_auroc": 87.0719,
+              "test_auroc": 85.928,
+              "test_auprc": 52.4001,
+              "sec": 57.1
+            },
+            "ep40": {
+              "best_val_auroc": 87.0719,
+              "test_auroc": 85.928,
+              "test_auprc": 52.4001,
+              "sec": 76.1
+            },
+            "ep50": {
+              "best_val_auroc": 87.0719,
+              "test_auroc": 85.928,
+              "test_auprc": 52.4001,
+              "sec": 94.7
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "milestones": {
+            "ep20": {
+              "best_val_auroc": 85.6353,
+              "test_auroc": 86.3185,
+              "test_auprc": 55.9796,
+              "sec": 37.3
+            },
+            "ep30": {
+              "best_val_auroc": 85.6353,
+              "test_auroc": 86.3185,
+              "test_auprc": 55.9796,
+              "sec": 56.0
+            },
+            "ep40": {
+              "best_val_auroc": 85.6353,
+              "test_auroc": 86.3185,
+              "test_auprc": 55.9796,
+              "sec": 74.9
+            },
+            "ep50": {
+              "best_val_auroc": 85.6353,
+              "test_auroc": 86.3185,
+              "test_auprc": 55.9796,
+              "sec": 93.8
+            }
+          }
+        },
+        {
+          "fold": 3,
+          "milestones": {
+            "ep20": {
+              "best_val_auroc": 83.3652,
+              "test_auroc": 85.5855,
+              "test_auprc": 50.6843,
+              "sec": 37.9
+            },
+            "ep30": {
+              "best_val_auroc": 83.3652,
+              "test_auroc": 85.5855,
+              "test_auprc": 50.6843,
+              "sec": 56.8
+            },
+            "ep40": {
+              "best_val_auroc": 83.3652,
+              "test_auroc": 85.5855,
+              "test_auprc": 50.6843,
+              "sec": 75.9
+            },
+            "ep50": {
+              "best_val_auroc": 83.3652,
+              "test_auroc": 85.5855,
+              "test_auprc": 50.6843,
+              "sec": 94.8
+            }
+          }
+        },
+        {
+          "fold": 4,
+          "milestones": {
+            "ep20": {
+              "best_val_auroc": 84.3488,
+              "test_auroc": 86.0289,
+              "test_auprc": 55.8223,
+              "sec": 37.4
+            },
+            "ep30": {
+              "best_val_auroc": 84.3488,
+              "test_auroc": 86.0289,
+              "test_auprc": 55.8223,
+              "sec": 56.1
+            },
+            "ep40": {
+              "best_val_auroc": 84.3488,
+              "test_auroc": 86.0289,
+              "test_auprc": 55.8223,
+              "sec": 74.8
+            },
+            "ep50": {
+              "best_val_auroc": 84.3488,
+              "test_auroc": 86.0289,
+              "test_auprc": 55.8223,
+              "sec": 93.7
+            }
+          }
+        },
+        {
+          "fold": 5,
+          "milestones": {
+            "ep20": {
+              "best_val_auroc": 88.5572,
+              "test_auroc": 85.7792,
+              "test_auprc": 56.9796,
+              "sec": 37.9
+            },
+            "ep30": {
+              "best_val_auroc": 88.5572,
+              "test_auroc": 85.7792,
+              "test_auprc": 56.9796,
+              "sec": 56.7
+            },
+            "ep40": {
+              "best_val_auroc": 88.5572,
+              "test_auroc": 85.7792,
+              "test_auprc": 56.9796,
+              "sec": 75.5
+            },
+            "ep50": {
+              "best_val_auroc": 88.5572,
+              "test_auroc": 85.7792,
+              "test_auprc": 56.9796,
+              "sec": 94.5
+            }
+          }
+        }
+      ],
+      "summary": {
+        "ep20": {
+          "auroc_mean": 85.93,
+          "auroc_std": 0.27,
+          "auprc_mean": 54.37,
+          "auprc_std": 2.69,
+          "sec_mean": 37.7
+        },
+        "ep30": {
+          "auroc_mean": 85.93,
+          "auroc_std": 0.27,
+          "auprc_mean": 54.37,
+          "auprc_std": 2.69,
+          "sec_mean": 56.5
+        },
+        "ep40": {
+          "auroc_mean": 85.93,
+          "auroc_std": 0.27,
+          "auprc_mean": 54.37,
+          "auprc_std": 2.69,
+          "sec_mean": 75.4
+        },
+        "ep50": {
+          "auroc_mean": 85.93,
+          "auroc_std": 0.27,
+          "auprc_mean": 54.37,
+          "auprc_std": 2.69,
+          "sec_mean": 94.3
+        }
+      }
+    },
+    "mTAND_Static_F1_50ep": {
+      "tag": "mTAND-P12-F1-50ep",
+      "epochs": 50,
+      "bs": 64,
+      "n_query": 128,
+      "weighted": true,
+      "params": 281218,
+      "milestones": {
+        "ep10": {
+          "best_val_auroc": 87.6573,
+          "test_auroc": 85.1592,
+          "test_auprc": 52.0131,
+          "sec": 103.2
+        },
+        "ep20": {
+          "best_val_auroc": 87.6573,
+          "test_auroc": 85.1592,
+          "test_auprc": 52.0131,
+          "sec": 206.4
+        },
+        "ep30": {
+          "best_val_auroc": 87.6573,
+          "test_auroc": 85.1592,
+          "test_auprc": 52.0131,
+          "sec": 309.6
+        },
+        "ep40": {
+          "best_val_auroc": 87.6573,
+          "test_auroc": 85.1592,
+          "test_auprc": 52.0131,
+          "sec": 412.9
+        },
+        "ep50": {
+          "best_val_auroc": 87.6573,
+          "test_auroc": 85.1592,
+          "test_auprc": 52.0131,
+          "sec": 516.0
+        }
+      },
+      "final": {
+        "best_val_auroc": 87.6573,
+        "test_auroc": 85.1592,
+        "test_auprc": 52.0131,
+        "sec": 516.0
+      }
+    },
+    "Warpformer_Static_F1_50ep": {
+      "model": "Warpformer+Static",
+      "fold": 1,
+      "epochs": 50,
+      "bs": 32,
+      "params": 177478,
+      "milestones": {
+        "ep10": {
+          "best_val_auroc": 87.8274,
+          "test_auroc": 86.3268,
+          "test_auprc": 52.0882,
+          "sec": 798.7
+        },
+        "ep20": {
+          "best_val_auroc": 87.8274,
+          "test_auroc": 86.3268,
+          "test_auprc": 52.0882,
+          "sec": 1594.8
+        },
+        "ep30": {
+          "best_val_auroc": 87.8274,
+          "test_auroc": 86.3268,
+          "test_auprc": 52.0882,
+          "sec": 2407.2
+        },
+        "ep40": {
+          "best_val_auroc": 87.8274,
+          "test_auroc": 86.3268,
+          "test_auprc": 52.0882,
+          "sec": 3237.4
+        },
+        "ep50": {
+          "best_val_auroc": 87.8274,
+          "test_auroc": 86.3268,
+          "test_auprc": 52.0882,
+          "sec": 4066.8
+        }
+      },
+      "final": {
+        "best_val_auroc": 87.8274,
+        "test_auroc": 86.3268,
+        "test_auprc": 52.0882,
+        "sec": 4066.8
+      }
+    }
+  }
+}
