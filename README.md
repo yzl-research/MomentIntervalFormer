@@ -21,8 +21,7 @@ MomentIntervalFormer/
 │   ├── eval_disjoint_and_pam_sensitivity.py    # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
 │   ├── eval_moment_mlp_ablations.py            # Record-disjoint & official P12 matched 9-D Moment-MLP ablations
 │   ├── eval_occlusion_and_controls.py          # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
-│   ├── eval_order_and_time_controls.py         # Isolated Branch-B step permutation & horizon-normalized TE controls
-│   ├── eval_calibration_and_ablations.py       # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2 controls
+│   ├── eval_calibration_and_ablations.py       # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2(A--B) controls
 │   ├── eval_fp32_runtime.py                    # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing benchmark
 │   ├── eval_convergence_probes.py              # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
 │   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, 600-DPI PNG; optional EPS) from ./results/
@@ -43,8 +42,7 @@ MomentIntervalFormer/
     ├── p12_disjoint_baselines_and_mlp.json     # Matched 9-D Moment-MLP controls & parity check
     ├── supplementary_controls.json             # Appendix B internal controls & 5-fold P12 occlusion sensitivity
     ├── supplementary_convergence_probes.json   # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
-    ├── branchb_shuffle_and_normte.json         # Isolated Branch-B shuffle & NormTE reference logs
-    ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2 Part B
+    ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2(A--B) controls
     ├── fp32_runtime_benchmark.json             # Pure-FP32 accuracy & single-T4 timing (default BS & Fold-1 matched small BS)
     └── official_baselines/                     # Verbatim JSON logs for all 4-dataset official runs & P12 diagnostics
         ├── official_p12_baselines_results.json # P12-Disjoint: mTAND+Static, Warpformer+Static, Raindrop_v2
@@ -89,8 +87,7 @@ All external baseline runs execute the unmodified core architectures from five c
 | `scripts/eval_disjoint_and_pam_sensitivity.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
 | `scripts/eval_moment_mlp_ablations.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
 | `scripts/eval_occlusion_and_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
-| `scripts/eval_order_and_time_controls.py` | `results/branchb_shuffle_and_normte.json` | Table B2 (step permutation & NormTE controls) |
-| `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2, B3; Figs. 2, 5(a) |
+| `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2(A--B), B3; Figs. 2, 5(a) |
 | `scripts/eval_fp32_runtime.py` | `results/fp32_runtime_benchmark.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
 | `scripts/eval_convergence_probes.py` | `results/supplementary_convergence_probes.json` | Sect. 3.1 (mTAND P19 diagnostics) & Sect. 4.3 (50-epoch convergence) |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
@@ -110,7 +107,6 @@ Run the built-in synthetic-data smoke checks and regenerate all five figures fro
 ```bash
 pip install -r requirements.txt
 python scripts/eval_occlusion_and_controls.py --smoke_test
-python scripts/eval_order_and_time_controls.py --smoke_test
 python scripts/eval_calibration_and_ablations.py --smoke_test
 python scripts/eval_fp32_runtime.py --smoke_test
 python scripts/eval_convergence_probes.py --smoke_test
@@ -157,7 +153,7 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 - **Single-GPU execution on multi-GPU nodes**: Some JSON metadata record `gpu_count: 2` / `ngpus: 2` from dual-T4 environments used to run independent models or folds concurrently; every single model and fold executes strictly on one Tesla T4 GPU without data parallelism.
 - **Internal probability calibration**: External baseline scripts save test-fold predictions (`*.npz`) without validation-split logits (`Cal. = --` in Table B3), so validation-fitted Platt and temperature calibration are evaluated strictly across internal models.
 - **PAM-LOSO FP16 variance**: Across repeated FP16 runs of `Ours-14D-NoGate` (`results/main_benchmarks_log.txt` vs. `results/calibration_and_unified_controls.json`), 7 of 8 folds agree to four decimals (`Ours-14D` differs by `<=0.04%`), while Fold 3 (`seed=46`) shifts early-stopping epoch on its single-subject validation fold (`85.29%/83.58%` vs. `91.89%/91.64%`).
-- **Occlusion and convergence controls**: `results/supplementary_controls.json` logs 5-fold disjoint occlusion (`block5_occlusion_5fold`, `--schedule epoch`, `base_auroc=85.90±0.37%`, `base_auprc=54.58±2.78%`) and channel-pooling attention weights. `results/supplementary_convergence_probes.json` records P19 Fold-1 `mTAND~(+Static)` sensitivity probes (`20` vs. `50` epochs, `n_query=60`, unweighted CE: `27.46%--30.19%` AUPRC) and 50-epoch P12-Disjoint convergence checks (`Ours-9D` 5/5 folds `85.93/54.37%`, `mTAND~(+Static)` F1 `85.16/52.01%`, `Warpformer~(+Static)` F1 `86.33/52.09%`, all peaking by epochs 10--20).
+- **Occlusion and convergence controls**: `results/supplementary_controls.json` logs 5-fold disjoint occlusion (`block5_occlusion_5fold`, `--schedule epoch`, `base_auroc=85.90±0.37%`, `base_auprc=54.58±2.78%`) and channel-pooling attention weights. `results/supplementary_convergence_probes.json` records P19 Fold-1 `mTAND (+Static)` sensitivity probes (`20` vs. `50` epochs, `n_query=60`, unweighted CE: `27.46%--30.19%` AUPRC) and 50-epoch P12-Disjoint convergence checks (`Ours-9D` 5/5 folds `85.93/54.37%`, `mTAND (+Static)` F1 `85.16/52.01%`, `Warpformer (+Static)` F1 `86.33/52.09%`, all peaking by epochs 10--20).
 
 ## License
 

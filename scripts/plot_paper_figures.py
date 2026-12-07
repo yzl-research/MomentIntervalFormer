@@ -931,28 +931,36 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any], f
         auc_9d, prc_9d = end_vals["Ours-9D"]
         auc_v0, prc_v0 = end_vals["V0"]
         _, prc_14d = end_vals["Ours-14D-Full"]
-        ax1.text(51.4, auc_9d + 0.35, f"Ours-9D: {auc_9d:.2f}%\n(+{auc_9d - auc_v0:.2f}% vs. V0)",
-                 va="bottom", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"])
-        ax1.text(51.4, auc_v0 - 0.35, f"V0: {auc_v0:.2f}%",
-                 va="top", ha="left", fontsize=6.5, color=PALETTE["blue"])
+        ax1.annotate(
+            f"Ours-9D: {auc_9d:.2f}%\n(+{auc_9d - auc_v0:.2f}% vs. V0)",
+            xy=(50.0, auc_9d), xytext=(53.0, auc_9d + 0.8),
+            va="bottom", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"],
+            arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
+        )
+        ax1.annotate(
+            f"V0: {auc_v0:.2f}%",
+            xy=(50.0, auc_v0), xytext=(53.0, auc_v0 - 0.8),
+            va="top", ha="left", fontsize=6.5, color=PALETTE["blue"],
+            arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
+        )
 
         ax2.annotate(
             f"Ours-14D: {prc_14d:.2f}%",
             xy=(50.0, prc_14d), xytext=(53.5, 46.5),
             va="bottom", ha="left", fontsize=6.5, color=PALETTE["bluish_green"],
-            arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
+            arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
         ax2.annotate(
             f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
             xy=(50.0, prc_9d), xytext=(53.5, 40.8),
             va="center", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"],
-            arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
+            arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
         ax2.annotate(
             f"V0: {prc_v0:.2f}%",
             xy=(50.0, prc_v0), xytext=(53.5, 36.2),
             va="center", ha="left", fontsize=6.5, color=PALETTE["blue"],
-            arrowprops=dict(arrowstyle="-", color="#94A3B8", lw=0.6),
+            arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
 
         ax1.set_title("(a) Sensor Dropout Robustness: AUROC (%)", fontsize=7.9, fontweight="bold", loc="left")
@@ -1049,7 +1057,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_gcs.set_xlabel("GCS scale (7.5–13.5%, separate upper axis)", fontsize=6.5, labelpad=1.5)
         ax_gcs.grid(axis="x", linestyle="--", alpha=0.35)
         ax_gcs.set_title("(b) P12 Occlusion ($\\Delta$AUPRC %, * 95% CI > 0)", fontsize=7.4, fontweight="bold", loc="left", pad=8)
-        ax_gcs.text(gcs["missingness_aware_mean"], 0.34, f"+{gcs['missingness_aware_mean']:.2f}$\\pm${gcs['missingness_aware_std']:.2f}%",
+        ax_gcs.text(gcs["missingness_aware_mean"], 0.38, f"+{gcs['missingness_aware_mean']:.2f}$\\pm${gcs['missingness_aware_std']:.2f}%",
                     ha="center", va="bottom", fontsize=6.5, color=c_ma)
 
         # Bottom axis: Ranks 2-10
@@ -1079,7 +1087,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
             ax_rest.errorbar(vo_m, yi - h / 2, xerr=vo_s, fmt="o", color=c_vo, capsize=2.2, markersize=4.0, elinewidth=1.0)
             # Highlight RespRate divergence cleanly to the right of its error cap
             if ch["channel"] == "RespRate":
-                ax_rest.text(ma_m + ma_s + 0.08, yi + h / 2, f"+{ma_m:.2f} vs +{vo_m:.2f}%",
+                ax_rest.text(ma_m + ma_s + 0.14, yi + h / 2, f"+{ma_m:.2f} vs +{vo_m:.2f}%",
                              va="center", ha="left", fontsize=6.5, fontweight="bold", color=c_ma)
 
         ax_rest.axvline(0.0, color="#64748B", linestyle=":", linewidth=0.9)
