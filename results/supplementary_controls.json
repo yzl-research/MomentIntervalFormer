@@ -1,7 +1,7 @@
 {
   "meta": {
     "script": "scripts/eval_occlusion_and_controls.py",
-    "schedule": "per_batch"
+    "schedule": "epoch (block5_occlusion_5fold unified with train_one_fold); blocks 1/2/4 archived per_batch"
   },
   "blocks": {
     "block1_norm_2x2": {
@@ -320,140 +320,693 @@
       }
     },
     "block5_occlusion_5fold": {
+      "schedule": "epoch",
+      "train_helper": "train_one_fold (AdamW lr=1e-3 wd=1e-3 CosineAnnealingLR clip=1.0 FP16_AMP+FP32_BranchB)",
+      "base_auroc_raw": [
+        85.8864,
+        86.2766,
+        85.3148,
+        86.1345,
+        85.8686
+      ],
+      "base_auprc_raw": [
+        51.8774,
+        55.7631,
+        51.3134,
+        56.6942,
+        57.2302
+      ],
+      "base_auroc_mean": 85.9,
+      "base_auroc_std": 0.37,
+      "base_auprc_mean": 54.58,
+      "base_auprc_std": 2.78,
+      "mean_sec_per_fold": 36.7,
       "top12_channels": [
         {
           "channel": "GCS",
-          "missingness_aware_mean": 10.658,
-          "missingness_aware_std": 1.761,
+          "missingness_aware_mean": 10.509,
+          "missingness_aware_std": 1.666,
           "missingness_aware_ci": [
-            8.472,
-            12.844
+            8.441,
+            12.577
           ],
-          "value_only_mean": 10.431,
-          "value_only_std": 1.62
+          "value_only_mean": 10.342,
+          "value_only_std": 1.44,
+          "mean_attn_weight_pct": 4.935,
+          "attn_weight_std": 2.503
         },
         {
           "channel": "Urine",
-          "missingness_aware_mean": 0.828,
-          "missingness_aware_std": 0.698,
+          "missingness_aware_mean": 1.059,
+          "missingness_aware_std": 0.467,
           "missingness_aware_ci": [
-            -0.038,
-            1.695
+            0.479,
+            1.64
           ],
-          "value_only_mean": 0.825,
-          "value_only_std": 0.663
+          "value_only_mean": 0.988,
+          "value_only_std": 0.496,
+          "mean_attn_weight_pct": 3.185,
+          "attn_weight_std": 1.487
         },
         {
           "channel": "BUN",
-          "missingness_aware_mean": 0.789,
-          "missingness_aware_std": 0.924,
+          "missingness_aware_mean": 0.817,
+          "missingness_aware_std": 0.815,
           "missingness_aware_ci": [
-            -0.359,
-            1.936
+            -0.195,
+            1.83
           ],
-          "value_only_mean": 0.934,
-          "value_only_std": 0.913
+          "value_only_mean": 0.874,
+          "value_only_std": 0.793,
+          "mean_attn_weight_pct": 2.824,
+          "attn_weight_std": 0.96
         },
         {
           "channel": "Temp",
-          "missingness_aware_mean": 0.665,
-          "missingness_aware_std": 0.364,
+          "missingness_aware_mean": 0.697,
+          "missingness_aware_std": 0.494,
           "missingness_aware_ci": [
-            0.213,
-            1.118
+            0.084,
+            1.31
           ],
-          "value_only_mean": 0.689,
-          "value_only_std": 0.339
-        },
-        {
-          "channel": "RespRate",
-          "missingness_aware_mean": 0.624,
-          "missingness_aware_std": 0.469,
-          "missingness_aware_ci": [
-            0.041,
-            1.207
-          ],
-          "value_only_mean": 0.066,
-          "value_only_std": 0.09
+          "value_only_mean": 0.731,
+          "value_only_std": 0.566,
+          "mean_attn_weight_pct": 3.308,
+          "attn_weight_std": 1.175
         },
         {
           "channel": "FiO2",
-          "missingness_aware_mean": 0.544,
-          "missingness_aware_std": 0.296,
+          "missingness_aware_mean": 0.61,
+          "missingness_aware_std": 0.475,
           "missingness_aware_ci": [
-            0.176,
-            0.913
+            0.021,
+            1.199
           ],
-          "value_only_mean": 0.656,
-          "value_only_std": 0.338
-        },
-        {
-          "channel": "Lactate",
-          "missingness_aware_mean": 0.488,
-          "missingness_aware_std": 0.586,
-          "missingness_aware_ci": [
-            -0.24,
-            1.215
-          ],
-          "value_only_mean": 0.534,
-          "value_only_std": 0.479
+          "value_only_mean": 0.688,
+          "value_only_std": 0.407,
+          "mean_attn_weight_pct": 2.705,
+          "attn_weight_std": 0.549
         },
         {
           "channel": "HR",
-          "missingness_aware_mean": 0.4,
-          "missingness_aware_std": 0.415,
+          "missingness_aware_mean": 0.597,
+          "missingness_aware_std": 0.355,
           "missingness_aware_ci": [
-            -0.115,
-            0.915
+            0.156,
+            1.037
           ],
-          "value_only_mean": 0.388,
-          "value_only_std": 0.377
+          "value_only_mean": 0.471,
+          "value_only_std": 0.445,
+          "mean_attn_weight_pct": 2.673,
+          "attn_weight_std": 1.028
         },
         {
-          "channel": "Creatinine",
-          "missingness_aware_mean": 0.385,
-          "missingness_aware_std": 0.6,
+          "channel": "Lactate",
+          "missingness_aware_mean": 0.466,
+          "missingness_aware_std": 0.507,
           "missingness_aware_ci": [
-            -0.359,
-            1.13
+            -0.163,
+            1.095
           ],
-          "value_only_mean": 0.343,
-          "value_only_std": 0.478
+          "value_only_mean": 0.435,
+          "value_only_std": 0.48,
+          "mean_attn_weight_pct": 2.295,
+          "attn_weight_std": 0.655
+        },
+        {
+          "channel": "RespRate",
+          "missingness_aware_mean": 0.459,
+          "missingness_aware_std": 0.471,
+          "missingness_aware_ci": [
+            -0.126,
+            1.044
+          ],
+          "value_only_mean": 0.048,
+          "value_only_std": 0.078,
+          "mean_attn_weight_pct": 2.136,
+          "attn_weight_std": 0.566
         },
         {
           "channel": "Bilirubin",
-          "missingness_aware_mean": 0.352,
-          "missingness_aware_std": 0.308,
+          "missingness_aware_mean": 0.257,
+          "missingness_aware_std": 0.518,
           "missingness_aware_ci": [
-            -0.031,
-            0.735
+            -0.387,
+            0.901
           ],
-          "value_only_mean": 0.392,
-          "value_only_std": 0.291
-        },
-        {
-          "channel": "Platelets",
-          "missingness_aware_mean": 0.327,
-          "missingness_aware_std": 0.457,
-          "missingness_aware_ci": [
-            -0.24,
-            0.894
-          ],
-          "value_only_mean": 0.366,
-          "value_only_std": 0.424
+          "value_only_mean": 0.31,
+          "value_only_std": 0.504,
+          "mean_attn_weight_pct": 2.495,
+          "attn_weight_std": 1.131
         },
         {
           "channel": "HCT",
-          "missingness_aware_mean": 0.228,
-          "missingness_aware_std": 0.427,
+          "missingness_aware_mean": 0.253,
+          "missingness_aware_std": 0.35,
           "missingness_aware_ci": [
-            -0.302,
-            0.758
+            -0.181,
+            0.688
           ],
-          "value_only_mean": 0.129,
-          "value_only_std": 0.264
+          "value_only_mean": 0.151,
+          "value_only_std": 0.231,
+          "mean_attn_weight_pct": 2.737,
+          "attn_weight_std": 1.245
+        },
+        {
+          "channel": "Creatinine",
+          "missingness_aware_mean": 0.253,
+          "missingness_aware_std": 0.466,
+          "missingness_aware_ci": [
+            -0.326,
+            0.832
+          ],
+          "value_only_mean": 0.228,
+          "value_only_std": 0.431,
+          "mean_attn_weight_pct": 2.797,
+          "attn_weight_std": 0.846
+        },
+        {
+          "channel": "NIDiasABP",
+          "missingness_aware_mean": 0.189,
+          "missingness_aware_std": 0.181,
+          "missingness_aware_ci": [
+            -0.036,
+            0.413
+          ],
+          "value_only_mean": 0.133,
+          "value_only_std": 0.134,
+          "mean_attn_weight_pct": 2.289,
+          "attn_weight_std": 0.562
         }
-      ]
+      ],
+      "all36_channels": [
+        {
+          "channel": "GCS",
+          "missingness_aware_mean": 10.509,
+          "missingness_aware_std": 1.666,
+          "missingness_aware_ci": [
+            8.441,
+            12.577
+          ],
+          "value_only_mean": 10.342,
+          "value_only_std": 1.44,
+          "mean_attn_weight_pct": 4.935,
+          "attn_weight_std": 2.503
+        },
+        {
+          "channel": "Urine",
+          "missingness_aware_mean": 1.059,
+          "missingness_aware_std": 0.467,
+          "missingness_aware_ci": [
+            0.479,
+            1.64
+          ],
+          "value_only_mean": 0.988,
+          "value_only_std": 0.496,
+          "mean_attn_weight_pct": 3.185,
+          "attn_weight_std": 1.487
+        },
+        {
+          "channel": "BUN",
+          "missingness_aware_mean": 0.817,
+          "missingness_aware_std": 0.815,
+          "missingness_aware_ci": [
+            -0.195,
+            1.83
+          ],
+          "value_only_mean": 0.874,
+          "value_only_std": 0.793,
+          "mean_attn_weight_pct": 2.824,
+          "attn_weight_std": 0.96
+        },
+        {
+          "channel": "Temp",
+          "missingness_aware_mean": 0.697,
+          "missingness_aware_std": 0.494,
+          "missingness_aware_ci": [
+            0.084,
+            1.31
+          ],
+          "value_only_mean": 0.731,
+          "value_only_std": 0.566,
+          "mean_attn_weight_pct": 3.308,
+          "attn_weight_std": 1.175
+        },
+        {
+          "channel": "FiO2",
+          "missingness_aware_mean": 0.61,
+          "missingness_aware_std": 0.475,
+          "missingness_aware_ci": [
+            0.021,
+            1.199
+          ],
+          "value_only_mean": 0.688,
+          "value_only_std": 0.407,
+          "mean_attn_weight_pct": 2.705,
+          "attn_weight_std": 0.549
+        },
+        {
+          "channel": "HR",
+          "missingness_aware_mean": 0.597,
+          "missingness_aware_std": 0.355,
+          "missingness_aware_ci": [
+            0.156,
+            1.037
+          ],
+          "value_only_mean": 0.471,
+          "value_only_std": 0.445,
+          "mean_attn_weight_pct": 2.673,
+          "attn_weight_std": 1.028
+        },
+        {
+          "channel": "Lactate",
+          "missingness_aware_mean": 0.466,
+          "missingness_aware_std": 0.507,
+          "missingness_aware_ci": [
+            -0.163,
+            1.095
+          ],
+          "value_only_mean": 0.435,
+          "value_only_std": 0.48,
+          "mean_attn_weight_pct": 2.295,
+          "attn_weight_std": 0.655
+        },
+        {
+          "channel": "RespRate",
+          "missingness_aware_mean": 0.459,
+          "missingness_aware_std": 0.471,
+          "missingness_aware_ci": [
+            -0.126,
+            1.044
+          ],
+          "value_only_mean": 0.048,
+          "value_only_std": 0.078,
+          "mean_attn_weight_pct": 2.136,
+          "attn_weight_std": 0.566
+        },
+        {
+          "channel": "Bilirubin",
+          "missingness_aware_mean": 0.257,
+          "missingness_aware_std": 0.518,
+          "missingness_aware_ci": [
+            -0.387,
+            0.901
+          ],
+          "value_only_mean": 0.31,
+          "value_only_std": 0.504,
+          "mean_attn_weight_pct": 2.495,
+          "attn_weight_std": 1.131
+        },
+        {
+          "channel": "HCT",
+          "missingness_aware_mean": 0.253,
+          "missingness_aware_std": 0.35,
+          "missingness_aware_ci": [
+            -0.181,
+            0.688
+          ],
+          "value_only_mean": 0.151,
+          "value_only_std": 0.231,
+          "mean_attn_weight_pct": 2.737,
+          "attn_weight_std": 1.245
+        },
+        {
+          "channel": "Creatinine",
+          "missingness_aware_mean": 0.253,
+          "missingness_aware_std": 0.466,
+          "missingness_aware_ci": [
+            -0.326,
+            0.832
+          ],
+          "value_only_mean": 0.228,
+          "value_only_std": 0.431,
+          "mean_attn_weight_pct": 2.797,
+          "attn_weight_std": 0.846
+        },
+        {
+          "channel": "NIDiasABP",
+          "missingness_aware_mean": 0.189,
+          "missingness_aware_std": 0.181,
+          "missingness_aware_ci": [
+            -0.036,
+            0.413
+          ],
+          "value_only_mean": 0.133,
+          "value_only_std": 0.134,
+          "mean_attn_weight_pct": 2.289,
+          "attn_weight_std": 0.562
+        },
+        {
+          "channel": "SysABP",
+          "missingness_aware_mean": 0.175,
+          "missingness_aware_std": 0.189,
+          "missingness_aware_ci": [
+            -0.06,
+            0.41
+          ],
+          "value_only_mean": 0.165,
+          "value_only_std": 0.184,
+          "mean_attn_weight_pct": 2.763,
+          "attn_weight_std": 0.882
+        },
+        {
+          "channel": "Platelets",
+          "missingness_aware_mean": 0.164,
+          "missingness_aware_std": 0.5,
+          "missingness_aware_ci": [
+            -0.457,
+            0.784
+          ],
+          "value_only_mean": 0.216,
+          "value_only_std": 0.436,
+          "mean_attn_weight_pct": 4.0,
+          "attn_weight_std": 0.698
+        },
+        {
+          "channel": "MAP",
+          "missingness_aware_mean": 0.16,
+          "missingness_aware_std": 0.272,
+          "missingness_aware_ci": [
+            -0.178,
+            0.499
+          ],
+          "value_only_mean": 0.081,
+          "value_only_std": 0.169,
+          "mean_attn_weight_pct": 2.184,
+          "attn_weight_std": 0.441
+        },
+        {
+          "channel": "NISysABP",
+          "missingness_aware_mean": 0.146,
+          "missingness_aware_std": 0.243,
+          "missingness_aware_ci": [
+            -0.155,
+            0.448
+          ],
+          "value_only_mean": 0.14,
+          "value_only_std": 0.188,
+          "mean_attn_weight_pct": 2.838,
+          "attn_weight_std": 0.456
+        },
+        {
+          "channel": "DiasABP",
+          "missingness_aware_mean": 0.11,
+          "missingness_aware_std": 0.361,
+          "missingness_aware_ci": [
+            -0.338,
+            0.558
+          ],
+          "value_only_mean": 0.172,
+          "value_only_std": 0.436,
+          "mean_attn_weight_pct": 2.448,
+          "attn_weight_std": 0.605
+        },
+        {
+          "channel": "WBC",
+          "missingness_aware_mean": 0.108,
+          "missingness_aware_std": 0.193,
+          "missingness_aware_ci": [
+            -0.131,
+            0.348
+          ],
+          "value_only_mean": 0.175,
+          "value_only_std": 0.155,
+          "mean_attn_weight_pct": 3.072,
+          "attn_weight_std": 0.737
+        },
+        {
+          "channel": "HCO3",
+          "missingness_aware_mean": 0.107,
+          "missingness_aware_std": 0.099,
+          "missingness_aware_ci": [
+            -0.016,
+            0.23
+          ],
+          "value_only_mean": 0.118,
+          "value_only_std": 0.1,
+          "mean_attn_weight_pct": 3.599,
+          "attn_weight_std": 1.288
+        },
+        {
+          "channel": "Glucose",
+          "missingness_aware_mean": 0.067,
+          "missingness_aware_std": 0.292,
+          "missingness_aware_ci": [
+            -0.295,
+            0.429
+          ],
+          "value_only_mean": 0.107,
+          "value_only_std": 0.292,
+          "mean_attn_weight_pct": 2.573,
+          "attn_weight_std": 0.752
+        },
+        {
+          "channel": "Albumin",
+          "missingness_aware_mean": 0.049,
+          "missingness_aware_std": 0.213,
+          "missingness_aware_ci": [
+            -0.215,
+            0.314
+          ],
+          "value_only_mean": 0.13,
+          "value_only_std": 0.157,
+          "mean_attn_weight_pct": 2.874,
+          "attn_weight_std": 0.699
+        },
+        {
+          "channel": "PaO2",
+          "missingness_aware_mean": 0.042,
+          "missingness_aware_std": 0.344,
+          "missingness_aware_ci": [
+            -0.385,
+            0.47
+          ],
+          "value_only_mean": 0.083,
+          "value_only_std": 0.332,
+          "mean_attn_weight_pct": 3.357,
+          "attn_weight_std": 1.303
+        },
+        {
+          "channel": "TroponinI",
+          "missingness_aware_mean": 0.018,
+          "missingness_aware_std": 0.055,
+          "missingness_aware_ci": [
+            -0.05,
+            0.086
+          ],
+          "value_only_mean": 0.011,
+          "value_only_std": 0.076,
+          "mean_attn_weight_pct": 2.405,
+          "attn_weight_std": 1.329
+        },
+        {
+          "channel": "SaO2",
+          "missingness_aware_mean": 0.016,
+          "missingness_aware_std": 0.196,
+          "missingness_aware_ci": [
+            -0.227,
+            0.259
+          ],
+          "value_only_mean": 0.005,
+          "value_only_std": 0.206,
+          "mean_attn_weight_pct": 2.324,
+          "attn_weight_std": 0.556
+        },
+        {
+          "channel": "ALP",
+          "missingness_aware_mean": 0.006,
+          "missingness_aware_std": 0.12,
+          "missingness_aware_ci": [
+            -0.143,
+            0.155
+          ],
+          "value_only_mean": 0.038,
+          "value_only_std": 0.107,
+          "mean_attn_weight_pct": 2.326,
+          "attn_weight_std": 0.766
+        },
+        {
+          "channel": "Cholesterol",
+          "missingness_aware_mean": -0.013,
+          "missingness_aware_std": 0.022,
+          "missingness_aware_ci": [
+            -0.041,
+            0.014
+          ],
+          "value_only_mean": -0.02,
+          "value_only_std": 0.024,
+          "mean_attn_weight_pct": 2.074,
+          "attn_weight_std": 0.984
+        },
+        {
+          "channel": "AST",
+          "missingness_aware_mean": -0.016,
+          "missingness_aware_std": 0.068,
+          "missingness_aware_ci": [
+            -0.1,
+            0.069
+          ],
+          "value_only_mean": -0.001,
+          "value_only_std": 0.075,
+          "mean_attn_weight_pct": 2.352,
+          "attn_weight_std": 1.16
+        },
+        {
+          "channel": "TroponinT",
+          "missingness_aware_mean": -0.018,
+          "missingness_aware_std": 0.091,
+          "missingness_aware_ci": [
+            -0.131,
+            0.094
+          ],
+          "value_only_mean": -0.021,
+          "value_only_std": 0.097,
+          "mean_attn_weight_pct": 2.434,
+          "attn_weight_std": 1.152
+        },
+        {
+          "channel": "Na",
+          "missingness_aware_mean": -0.019,
+          "missingness_aware_std": 0.426,
+          "missingness_aware_ci": [
+            -0.548,
+            0.511
+          ],
+          "value_only_mean": 0.036,
+          "value_only_std": 0.408,
+          "mean_attn_weight_pct": 3.539,
+          "attn_weight_std": 0.632
+        },
+        {
+          "channel": "K",
+          "missingness_aware_mean": -0.02,
+          "missingness_aware_std": 0.185,
+          "missingness_aware_ci": [
+            -0.25,
+            0.21
+          ],
+          "value_only_mean": -0.009,
+          "value_only_std": 0.163,
+          "mean_attn_weight_pct": 3.008,
+          "attn_weight_std": 0.497
+        },
+        {
+          "channel": "ALT",
+          "missingness_aware_mean": -0.034,
+          "missingness_aware_std": 0.081,
+          "missingness_aware_ci": [
+            -0.135,
+            0.067
+          ],
+          "value_only_mean": -0.001,
+          "value_only_std": 0.053,
+          "mean_attn_weight_pct": 2.422,
+          "attn_weight_std": 1.221
+        },
+        {
+          "channel": "NIMAP",
+          "missingness_aware_mean": -0.051,
+          "missingness_aware_std": 0.185,
+          "missingness_aware_ci": [
+            -0.28,
+            0.178
+          ],
+          "value_only_mean": 0.043,
+          "value_only_std": 0.065,
+          "mean_attn_weight_pct": 2.519,
+          "attn_weight_std": 0.588
+        },
+        {
+          "channel": "PaCO2",
+          "missingness_aware_mean": -0.06,
+          "missingness_aware_std": 0.179,
+          "missingness_aware_ci": [
+            -0.282,
+            0.163
+          ],
+          "value_only_mean": -0.031,
+          "value_only_std": 0.245,
+          "mean_attn_weight_pct": 3.384,
+          "attn_weight_std": 0.926
+        },
+        {
+          "channel": "pH",
+          "missingness_aware_mean": -0.091,
+          "missingness_aware_std": 0.132,
+          "missingness_aware_ci": [
+            -0.255,
+            0.073
+          ],
+          "value_only_mean": -0.0,
+          "value_only_std": 0.006,
+          "mean_attn_weight_pct": 2.359,
+          "attn_weight_std": 1.198
+        },
+        {
+          "channel": "MechVent",
+          "missingness_aware_mean": -0.117,
+          "missingness_aware_std": 0.091,
+          "missingness_aware_ci": [
+            -0.229,
+            -0.004
+          ],
+          "value_only_mean": 0.0,
+          "value_only_std": 0.0,
+          "mean_attn_weight_pct": 2.3,
+          "attn_weight_std": 1.06
+        },
+        {
+          "channel": "Mg",
+          "missingness_aware_mean": -0.202,
+          "missingness_aware_std": 0.375,
+          "missingness_aware_ci": [
+            -0.668,
+            0.264
+          ],
+          "value_only_mean": -0.163,
+          "value_only_std": 0.251,
+          "mean_attn_weight_pct": 2.467,
+          "attn_weight_std": 0.872
+        }
+      ],
+      "mean_attn_weights_pct": {
+        "GCS": 4.935,
+        "Platelets": 4.0,
+        "HCO3": 3.599,
+        "Na": 3.539,
+        "PaCO2": 3.384,
+        "PaO2": 3.357,
+        "Temp": 3.308,
+        "Urine": 3.185,
+        "WBC": 3.072,
+        "K": 3.008,
+        "Albumin": 2.874,
+        "NISysABP": 2.838,
+        "BUN": 2.824,
+        "Creatinine": 2.797,
+        "SysABP": 2.763,
+        "HCT": 2.737,
+        "FiO2": 2.705,
+        "HR": 2.673,
+        "Glucose": 2.573,
+        "NIMAP": 2.519,
+        "Bilirubin": 2.495,
+        "Mg": 2.467,
+        "DiasABP": 2.448,
+        "TroponinT": 2.434,
+        "ALT": 2.422,
+        "TroponinI": 2.405,
+        "pH": 2.359,
+        "AST": 2.352,
+        "ALP": 2.326,
+        "SaO2": 2.324,
+        "MechVent": 2.3,
+        "Lactate": 2.295,
+        "NIDiasABP": 2.289,
+        "MAP": 2.184,
+        "RespRate": 2.136,
+        "Cholesterol": 2.074
+      }
     },
     "block4_timing_bursty": {
       "p12_dt_shuffle": {

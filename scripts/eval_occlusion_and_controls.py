@@ -316,9 +316,9 @@ def main():
     parser.add_argument(
         "--schedule",
         type=str,
-        default="per_batch",
-        choices=("per_batch", "epoch"),
-        help="per_batch reproduces archived supplementary_controls.json; epoch matches main-table train_one_fold.",
+        default="epoch",
+        choices=("epoch", "per_batch"),
+        help="epoch matches main-table train_one_fold (default for block5_occlusion_5fold); per_batch reproduces blocks 1/2/4.",
     )
     parser.add_argument("--smoke_test", action="store_true")
     args = parser.parse_args()

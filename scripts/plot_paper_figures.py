@@ -1063,12 +1063,13 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
 
         # Top mini-axis: GCS (* marks 95% CI > 0)
         gcs = top_chans[0]
+        gcs_sig = "*" if gcs["missingness_aware_ci"][0] > 0 else ""
         ax_gcs.errorbar(gcs["missingness_aware_mean"], 0 + h / 2, xerr=gcs["missingness_aware_std"],
                         fmt="s", color=c_ma, capsize=2.5, markersize=4.8, elinewidth=1.1, label="Missingness-Aware (X=0, M=0)")
         ax_gcs.errorbar(gcs["value_only_mean"], 0 - h / 2, xerr=gcs["value_only_std"],
                         fmt="o", color=c_vo, capsize=2.5, markersize=4.4, elinewidth=1.1, label="Value-Only (X=0, M=1)")
         ax_gcs.set_yticks([0])
-        ax_gcs.set_yticklabels(["GCS* (Neuro)"], fontsize=7.0, fontweight="bold")
+        ax_gcs.set_yticklabels([f"GCS{gcs_sig} (Neuro)"], fontsize=7.0, fontweight="bold")
         ax_gcs.set_ylim(-0.62, 0.96)
         ax_gcs.set_xlim(7.5, 13.5)
         ax_gcs.tick_params(axis="x", labelsize=6.5, pad=1)
@@ -1080,21 +1081,27 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
 
         # Bottom axis: Ranks 2-10
         rest = top_chans[1:]
-        lbl_map = {
-            "Urine": "Urine (Renal)",
-            "BUN": "BUN (Renal)",
-            "Temp": "Temp* (Vital)",
-            "RespRate": "RespRate* (Resp)",
-            "FiO2": r"FiO$_2$* (Resp)",
-            "Lactate": "Lactate (Perf.)",
-            "HR": "HR (Cardio)",
-            "Creatinine": "Creatinine (Renal)",
-            "Bilirubin": "Bilirubin (Liver)",
+        meta_map = {
+            "Urine": ("Urine", "Renal"),
+            "BUN": ("BUN", "Renal"),
+            "Temp": ("Temp", "Vital"),
+            "RespRate": ("RespRate", "Resp"),
+            "FiO2": (r"FiO$_2$", "Resp"),
+            "Lactate": ("Lactate", "Perf."),
+            "HR": ("HR", "Cardio"),
+            "Creatinine": ("Creatinine", "Renal"),
+            "Bilirubin": ("Bilirubin", "Liver"),
+            "HCT": ("HCT", "Blood"),
+            "NIDiasABP": ("NIDiasABP", "Cardio"),
         }
         yr = np.arange(len(rest))[::-1]
+        y_labels_rest = []
         for yi, ch in zip(yr, rest):
             ma_m, ma_s = ch["missingness_aware_mean"], ch["missingness_aware_std"]
             vo_m, vo_s = ch["value_only_mean"], ch["value_only_std"]
+            sig = "*" if ch["missingness_aware_ci"][0] > 0 else ""
+            disp, dom = meta_map.get(ch["channel"], (ch["channel"], ""))
+            y_labels_rest.append(f"{disp}{sig} ({dom})" if dom else f"{disp}{sig}")
             ax_rest.errorbar(ma_m, yi + h / 2, xerr=ma_s, fmt="s", color=c_ma, capsize=2.2, markersize=4.3, elinewidth=1.0)
             ax_rest.errorbar(vo_m, yi - h / 2, xerr=vo_s, fmt="o", color=c_vo, capsize=2.2, markersize=4.0, elinewidth=1.0)
             # Highlight RespRate divergence cleanly to the right of its error cap
@@ -1104,7 +1111,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
 
         ax_rest.axvline(0.0, color="#64748B", linestyle=":", linewidth=0.9)
         ax_rest.set_yticks(yr)
-        ax_rest.set_yticklabels([lbl_map.get(ch["channel"], ch["channel"]) for ch in rest], fontsize=6.9)
+        ax_rest.set_yticklabels(y_labels_rest, fontsize=6.9)
         ax_rest.set_ylim(-0.75, len(rest) - 0.45)
         ax_rest.set_xlim(-0.55, 2.65)
         ax_rest.set_xlabel(r"$\Delta$AUPRC Drop on Channel Occlusion (%)", fontsize=7.5)
