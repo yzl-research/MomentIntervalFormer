@@ -57,58 +57,60 @@
 % ---- Branch B row (anchor center-middle) ----
 \node[boxB, minimum width=4.70cm] (b1) at (0,0) {
     \textbf{9-D Observed Moments}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont Over $M_{i,c}=1$ (FP32):\\
-    \fontsize{10.0}{11.8}\selectfont $r_c,\ell_c;\;\mu_c,\sigma_c,\min_c,\max_c,x_c^{\text{last}}$\\
-    \fontsize{10.0}{11.8}\selectfont $\text{rec}_c,\;\text{span}_c$
+    \fontsize{10.2}{12.0}\selectfont Over $M_{i,c}=1$ (FP32):\\
+    \fontsize{10.2}{12.0}\selectfont $r_c,\ell_c;\;\mu_c,\sigma_c,\min_c,\max_c,x_c^{\text{last}}$\\
+    \fontsize{10.2}{12.0}\selectfont $\text{rec}_c,\;\text{span}_c$
 };
 
 \node[boxBext, minimum width=4.70cm, below=0.30cm of b1] (b1ext) {
     \textbf{Optional +5-D Ext.}\\[2pt]
-    \fontsize{10.0}{11.8}\selectfont PP: $\bar{\delta}_c,\;\hat{\sigma}_{\delta,c},\;B_c$\\[1pt]
-    \fontsize{10.0}{11.8}\selectfont Dir.: $\rho^{(c)}_{t,x},\;\Delta\mu_c$
+    \fontsize{10.2}{12.0}\selectfont PP: $\bar{\delta}_c,\;\hat{\sigma}_{\delta,c},\;B_c$\\[1pt]
+    \fontsize{10.2}{12.0}\selectfont Dir.: $\rho^{(c)}_{t,x},\;\Delta\mu_c$
 };
 
 \node[boxB, minimum width=5.15cm, right=1.95cm of b1] (b2) {
     \textbf{Gated Channel Embed}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont $z_c^{(0)} = (\text{GELU}(\text{LN}(W_m u_c + b_m))+e_c)$\\[1pt]
-    \fontsize{10.0}{11.8}\selectfont $\odot\;\varphi(W_g u_c + b_g)$
+    \fontsize{10.2}{12.0}\selectfont $z_c^{(0)} = (\text{GELU}(\text{LN}(W_m u_c + b_m))+e_c)$\\[1pt]
+    \fontsize{10.2}{12.0}\selectfont $\odot\;\varphi(W_g u_c + b_g)$
 };
 
-\node[boxB, minimum width=4.20cm, right=0.50cm of b2] (b3) {
+\node[boxB, minimum width=4.55cm, right=0.50cm of b2] (b3) {
     \textbf{1-Layer ChanTransLayer + LN}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont Pre-Norm MHSA + FFN ($\text{ff}=96$)\\[1pt]
-    \fontsize{10.0}{11.8}\selectfont $d_c=48,\;4\text{ heads},\;O(C^2)$
+    \fontsize{10.2}{12.0}\selectfont Pre-Norm MHSA + FFN ($\text{ff}=96$)\\[1pt]
+    \fontsize{10.2}{12.0}\selectfont $d_c=48,\;4\text{ heads},\;\text{Drop }0.2,\;O(C^2)$
 };
 
 \node[boxB, minimum width=3.55cm, right=0.50cm of b3] (b4) {
     \textbf{Dual Readout}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont $h_{\text{attn}}=\sum_c \alpha_c Z_c$\\[2pt]
-    \fontsize{10.0}{11.8}\selectfont $h_{\text{mean}}=\text{Mean}_{n_c>0}(Z_c)$
+    \fontsize{10.2}{12.0}\selectfont $h_{\text{attn}}=\sum_c \alpha_c Z_c$\\[2pt]
+    \fontsize{10.2}{12.0}\selectfont $h_{\text{mean}}=\text{Mean}_{n_c>0}(Z_c)$
 };
 
 % ---- Branch A row (above Branch B) ----
 \node[boxA, minimum width=4.70cm] (a1) at ($(b1.north)+(0,2.85cm)$) {
     \textbf{Step Embedding \& TE}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont $y_i = W_{\text{val}}[X_i\|M_i] + b_{\text{val}}$\\[1pt]
-    \fontsize{10.0}{11.8}\selectfont $h_i^{(0)} = \text{Drop}(y_i + \text{TE}(t_i))$
+    \fontsize{10.2}{12.0}\selectfont $y_i = W_{\text{val}}[X_i\|M_i] + b_{\text{val}}$\\[1pt]
+    \fontsize{10.2}{12.0}\selectfont $h_i^{(0)} = \text{Drop}(y_i + \text{TE}(t_i))$
 };
 
 \node[boxA, minimum width=5.15cm] (a2) at ($(a1 -| b2)$) {
     \textbf{2-Layer Pre-Norm Transformer + LN}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont $d=64,\;4\text{ heads},\;\text{ff}=128$\\[1pt]
-    \fontsize{10.0}{11.8}\selectfont $\text{pad mask }\neg v,\;O(T^2)$
+    \fontsize{10.2}{12.0}\selectfont $d=64,\;4\text{ heads},\;\text{ff}=128$\\[1pt]
+    \fontsize{10.2}{12.0}\selectfont $\text{pad mask }\neg v,\;O(T^2)$
 };
 
-\node[boxA, minimum width=4.20cm, minimum height=1.96cm, inner sep=6.5pt] (a3) at ($(a1 -| b3)$) {
+\node[boxA, minimum width=4.55cm, minimum height=1.96cm, inner sep=6.5pt] (a3) at ($(a1 -| b3)$) {
     \textbf{Valid-Step Mean Pool}\\[2.5pt]
-    \fontsize{10.0}{11.8}\selectfont $h_{\text{temp}} = \frac{\sum_i v_i H_i}{\max(\sum_i v_i, 1)}$\\[4.5pt]
-    \fontsize{10.0}{11.8}\selectfont $v_i = \mathbb{I}(\sum_c M_{i,c} > 0)$
+    \fontsize{10.2}{12.0}\selectfont $h_{\text{temp}} = \frac{\sum_i v_i H_i}{\max(\sum_i v_i, 1)}$\\[4.5pt]
+    \fontsize{10.2}{12.0}\selectfont $v_i = \mathbb{I}(\sum_c M_{i,c} > 0)$
 };
 
-% ---- Optional Static Projection row (compact directly below b2--b3) ----
-\node[optBox, minimum width=6.60cm] (stat) at ($(b2.south)!0.5!(b3.south)+(0,-2.10cm)$) {
-    \textbf{Optional Static Projection ($D_s > 0$)}: Linear + GELU + Drop(0.2) $\rightarrow h_{\text{stat}} \in \mathbb{R}^{32}$
-};
+% ---- Optional Static Projection row (explicitly below Branch B outer panel) ----
+\path let \p1=(b2.center), \p2=(b3.center), \p3=(b1ext.south) in
+    node[optBox, minimum width=6.60cm] (stat) at ({0.5*(\x1+\x2)}, \y3-1.45cm) {
+        \textbf{Optional Static Projection ($D_s > 0$)}\\[2pt]
+        \fontsize{10.0}{11.8}\selectfont Linear + GELU + Drop(0.2) $\rightarrow h_{\text{stat}} \in \mathbb{R}^{32}$
+    };
 
 % ---- Left Column: Inputs ----
 \node[boxIn, minimum width=3.15cm] (inp) at ($ (a1.west)!0.5!(b1.west) + (-3.45cm, 0) $) {
@@ -124,7 +126,7 @@
 };
 
 % ---- Right Column: Vertically Stacked Fusion -> Head -> Prediction ----
-\node[boxOut, minimum width=4.30cm, minimum height=1.60cm, anchor=west] (concat) at ($(b4.east |- a3.center) + (1.85cm, 0)$) {
+\node[boxOut, minimum width=4.30cm, minimum height=1.60cm, anchor=west] (concat) at ($(b4.east |- a3.center) + (2.35cm, 0)$) {
     \textbf{Concat Fusion}\\[3pt]
     \fontsize{10.0}{11.8}\selectfont $[h_{\text{temp}}\;\|\;h_{\text{chan}}\;\|\;(h_{\text{stat}})]$
 };
@@ -135,9 +137,10 @@
     \fontsize{10.0}{11.8}\selectfont Hidden $64$, Drop $0.2$
 };
 
-\node[boxIn, draw=oiVerm, fill=bgPurple, minimum width=4.30cm, minimum height=1.30cm, anchor=center] (out) at (concat |- stat) {
+\node[boxIn, draw=oiVerm, fill=bgPurple, minimum width=4.30cm, minimum height=1.35cm, anchor=center] (out) at (concat |- stat) {
     \textbf{Prediction}\\[2pt]
-    \fontsize{10.0}{11.8}\selectfont Logits / Calibrated Probabilities
+    \fontsize{10.0}{11.8}\selectfont Logits / Calibrated\\
+    \fontsize{10.0}{11.8}\selectfont Probabilities
 };
 
 % ---- Background Branch Containers ----
@@ -170,14 +173,14 @@
 
 \draw[line] (a3.east) -- (concat.west)
     node[pos=0.52, lbl, above=2pt] {$h_{\text{temp}} \in \mathbb{R}^{64}$};
-\coordinate (jChan) at ($(b4.east)+(0.68cm, 0)$);
+\coordinate (jChan) at ($(concat.west |- b4.east)+(-1.40cm, 0)$);
 \draw[line] (b4.east) -- (jChan) |- ($(concat.west)+(0, -0.28cm)$);
-\node[lbl, anchor=center] at ($(jChan)+(0, 1.48cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
+\node[lbl, anchor=center] at ($(jChan)+(0.05cm, 1.55cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
 
 \draw[dline] (inp_s) -- (stat);
-\coordinate (jStat) at ($(b4.east |- stat.center)+(1.15cm, 0)$);
+\coordinate (jStat) at ($(concat.west |- stat.center)+(-0.85cm, 0)$);
 \draw[dline] (stat.east) -- (jStat) |- ($(concat.west)+(0, -0.56cm)$);
-\node[lbl, above=2pt] at ($(stat.east)!0.48!(jStat)$) {$h_{\text{stat}} \in \mathbb{R}^{32}$};
+\node[lbl, above=2pt] at ($(stat.east)!0.50!(jStat)$) {$h_{\text{stat}} \in \mathbb{R}^{32}$};
 
 \draw[line] (concat.south) -- (head.north);
 \draw[line] (head.south) -- (out.north);
