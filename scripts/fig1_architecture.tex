@@ -96,7 +96,7 @@
 \node[boxA, minimum width=5.45cm] (a2) at ($(a1 -| b2)$) {
     \textbf{2-Layer Pre-Norm Transformer + LN}\\[2.5pt]
     \fontsize{11.2}{13.0}\selectfont $d_{\text{model}}=64,\;4\text{ heads},\;\text{ff}=128$\\[1pt]
-    \fontsize{11.2}{13.0}\selectfont $\text{pad mask }\neg v,\;O(T^2)$
+    \fontsize{11.2}{13.0}\selectfont $\text{Drop }0.2,\;\text{pad mask }\neg v,\;O(T^2)$
 };
 
 \node[boxA, minimum width=5.20cm, minimum height=1.96cm, inner sep=6.5pt] (a3) at ($(a1 -| b3)$) {
@@ -113,7 +113,7 @@
     };
 
 % ---- Left Column: Inputs ----
-\node[boxIn, minimum width=3.25cm] (inp) at ($ (a1.west)!0.5!(b1.west) + (-3.65cm, 0) $) {
+\node[boxIn, minimum width=3.25cm] (inp) at ($ (a1.west)!0.5!(b1.west) + (-4.10cm, 0) $) {
     \textbf{IMTS Input}\\[4pt]
     \fontsize{10.6}{12.2}\selectfont $X \in \mathbb{R}^{T\times C}$\\[2pt]
     \fontsize{10.6}{12.2}\selectfont $M \in \{0,1\}^{T\times C}$\\[2pt]
@@ -155,10 +155,11 @@
 \end{scope}
 
 % ---- Connectors ----
-\draw[line] (inp.east) -- ++(0.35cm,0) |- (a1.west)
-    node[pos=0.62, lbl, above=3.0pt] {$X, M, t$};
-\draw[line] (inp.east) -- ++(0.35cm,0) |- (b1.west)
-    node[pos=0.62, lbl, below=3.0pt] {$X, M, t$};
+\draw[line] (inp.east) -- ++(0.40cm,0) coordinate (splitIn);
+\draw[line] (splitIn) |- (a1.west);
+\draw[line] (splitIn) |- (b1.west);
+\node[lbl, above=3.5pt] at ($(splitIn |- a1.west) + (0.85cm, 0)$) {$X, M, t$};
+\node[lbl, below=3.5pt] at ($(splitIn |- b1.west) + (0.85cm, 0)$) {$X, M, t$};
 
 \draw[line] (a1) -- (a2);
 \draw[line] (a2) -- (a3);
@@ -175,7 +176,7 @@
     node[pos=0.52, lbl, above=2pt] {$h_{\text{temp}} \in \mathbb{R}^{64}$};
 \coordinate (jChan) at ($(concat.west |- b4.east)+(-1.60cm, 0)$);
 \draw[line] (b4.east) -- (jChan) |- ($(concat.west)+(0, -0.28cm)$);
-\node[lbl, anchor=east] at ($(jChan)+(-0.14cm, 2.15cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
+\node[lbl, anchor=east] at ($(jChan)+(-0.28cm, 2.15cm)$) {$h_{\text{chan}} \in \mathbb{R}^{96}$};
 
 \draw[dline] (inp_s) -- (stat);
 \coordinate (jStat) at ($(concat.west |- stat.center)+(-0.85cm, 0)$);
