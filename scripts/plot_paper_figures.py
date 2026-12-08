@@ -317,7 +317,7 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
         ax.text(
             0.456,
             0.893,
-            "Branch A: Continuous-Time Pre-Norm Temporal Transformer (V0 Backbone)",
+            "Branch A: Continuous-Time Pre-Norm Transformer (V0)",
             ha="center",
             va="center",
             fontsize=6.8,
@@ -391,7 +391,7 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
             0.220,
             0.225,
             "2-L Pre-Norm ($d=64$)",
-            r"Mask $\neg v$, LN $\rightarrow$ Masked MeanPool"
+            r"Drop $0.2$, Mask $\neg v$, LN $\rightarrow$ Pool"
             + "\n"
             + r"$h_{\mathrm{temp}} \in \mathbb{R}^{64}$",
             fc="#D2E8F5",
@@ -833,7 +833,7 @@ def build_fig3_ablation(
         ax1.set_xticks(x1)
         ax1.set_xticklabels(lbls1, rotation=32, ha="right", fontsize=6.6)
         ax1.set_xlim(-0.6, len(sem_items) + 0.6)
-        ax1.set_ylim(43.5, 62.8)
+        ax1.set_ylim(43.5, 64.5)
         ax1.set_yticks([45, 50, 55, 60])
         ax1.set_ylabel("Official 5-Split AUPRC (%)", fontsize=7.5)
         ax1.set_title("(a) Semantic Subsets (Official 5-Split)", fontsize=7.6, fontweight="bold", loc="left")
@@ -940,13 +940,13 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any], f
 
         ax2.annotate(
             f"Ours-14D: {prc_14d:.2f}%",
-            xy=(50.0, prc_14d), xytext=(53.5, 48.2),
+            xy=(50.0, prc_14d), xytext=(53.5, 44.6),
             va="bottom", ha="left", fontsize=6.5, color=PALETTE["bluish_green"],
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
         ax2.annotate(
             f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
-            xy=(50.0, prc_9d), xytext=(53.5, 40.6),
+            xy=(50.0, prc_9d), xytext=(53.5, 40.3),
             va="center", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"],
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
@@ -1093,9 +1093,9 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_rest.grid(axis="x", linestyle="--", alpha=0.35)
         h_leg, l_leg = ax_gcs.get_legend_handles_labels()
         ax_rest.legend(
-            h_leg, l_leg, loc="upper center", bbox_to_anchor=(0.45, -0.26),
-            ncol=2, fontsize=6.4, frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.28, columnspacing=0.65, handletextpad=0.30,
+            h_leg, l_leg, loc="upper center", bbox_to_anchor=(0.50, -0.25),
+            ncol=2, fontsize=6.1, frameon=True, facecolor="white", edgecolor="#CBD5E1",
+            borderpad=0.26, columnspacing=0.45, handletextpad=0.22,
         )
 
         fig.draw_without_rendering()
