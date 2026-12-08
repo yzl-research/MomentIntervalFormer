@@ -11,7 +11,6 @@ from .training import (
     save_json,
     seed_everything,
     summarize_folds,
-    train_eval_fold_per_batch,
     train_one_fold,
 )
 
@@ -24,7 +23,6 @@ __all__ = [
     "save_json",
     "eval_preds",
     "train_one_fold",
-    "train_eval_fold_per_batch",
     "summarize_folds",
     "paired_test_summary",
     "holm_bonferroni",

@@ -1,83 +1,7 @@
 [PARAMS P12] V0 (Clean Branch A)   : 78,337
-[PARAMS P12] SeFT-Full             : 92,289
-[PARAMS P12] Raindrop-Full         : 96,145
-[PARAMS P12] Warpformer-Full       : 102,471
-[PARAMS P12] tPatchGNN-Full        : 100,418
 [PARAMS P12] Ours-9D               : 106,369
 [PARAMS P12] Ours-14D (NoGate)     : 106,129
 [PARAMS P12] Ours-14D (Full)       : 106,849
-
-=== [P12] Running SeFT-Full (5 Folds) ===
-   RecordID  SAPS-I  SOFA  Length_of_stay  Survival  In-hospital_death
-0    132539       6     1               5        -1                  0
-1    132540      16     8               8        -1                  0
-2    132541      21    11              19        -1                  0
-3    132543       7     1               9       575                  0
-4    132545      17     2               4       918                  0
-   RecordID  SAPS-I  SOFA  Length_of_stay  Survival  In-hospital_death
-0    142675      27    14               9         7                  1
-1    142676      12     1              31       468                  0
-2    142680      12     7              17        16                  1
-3    142683      19    15              17        -1                  0
-4    142688       3     0               9        -1                  0
-   RecordID  SAPS-I  SOFA  Length_of_stay  Survival  In-hospital_death
-0    152871      19    10              23        -1                  0
-1    152873      10    13              32        28                  1
-2    152875      14     2               3       144                  0
-3    152878       9     3               7        -1                  0
-4    152882       3     1              15       371                  0
-n_a = 4000, n_b = 4000, n_c = 4000
-(12000, 6)
-Percentage of in-hosp death: 14.22%
-(12000,)
-arr_outcomes.npy saved
-Parameters:  [np.str_('ALP'), np.str_('ALT'), np.str_('AST'), np.str_('Albumin'), np.str_('BUN'), np.str_('Bilirubin'), np.str_('Cholesterol'), np.str_('Creatinine'), np.str_('DiasABP'), np.str_('FiO2'), np.str_('GCS'), np.str_('Glucose'), np.str_('HCO3'), np.str_('HCT'), np.str_('HR'), np.str_('K'), np.str_('Lactate'), np.str_('MAP'), np.str_('MechVent'), np.str_('Mg'), np.str_('NIDiasABP'), np.str_('NIMAP'), np.str_('NISysABP'), np.str_('Na'), np.str_('PaCO2'), np.str_('PaO2'), np.str_('Platelets'), np.str_('RespRate'), np.str_('SaO2'), np.str_('SysABP'), np.str_('Temp'), np.str_('TroponinI'), np.str_('TroponinT'), np.str_('Urine'), np.str_('WBC'), np.str_('pH')]
-Number of total parameters: 36
-ts_params.npy: the names of 36 variables
-save names of static descriptors: static_params.npy
-Length of P_list 12000
-P_list.npy saved
-number of samples:  12000
-36 ['ALP' 'ALT' 'AST' 'Albumin' 'BUN' 'Bilirubin' 'Cholesterol' 'Creatinine'
- 'DiasABP' 'FiO2' 'GCS' 'Glucose' 'HCO3' 'HCT' 'HR' 'K' 'Lactate' 'MAP'
- 'MechVent' 'Mg' 'NIDiasABP' 'NIMAP' 'NISysABP' 'Na' 'PaCO2' 'PaO2'
- 'Platelets' 'RespRate' 'SaO2' 'SysABP' 'Temp' 'TroponinI' 'TroponinT'
- 'Urine' 'WBC' 'pH']
-5 ['Age' 'Gender' 'Height' 'ICUType' 'Weight']
-max unique time series length: 214
-12000
-PTdict_list.npy saved dict_keys(['id', 'static', 'extended_static', 'arr', 'time', 'length'])
-11988 (11988, 6)
-  [Fold 1/5] Val=81.23% | Test M1=83.6975%, M2=44.1770% (62.2s)
-  [Fold 2/5] Val=84.26% | Test M1=83.8615%, M2=50.9608% (64.2s)
-  [Fold 3/5] Val=86.13% | Test M1=84.6105%, M2=48.6424% (64.9s)
-  [Fold 4/5] Val=82.09% | Test M1=86.4830%, M2=54.2990% (65.1s)
-  [Fold 5/5] Val=84.51% | Test M1=83.6179%, M2=48.1813% (65.4s)
---> [SeFT-Full | P12] Val=83.64±1.97 | M1=84.45±1.20 | M2=49.25±3.73 (64.3s) | raw1=[83.6975, 83.8615, 84.6105, 86.483, 83.6179] raw2=[44.177, 50.9608, 48.6424, 54.299, 48.1813]
-
-=== [P12] Running Raindrop-Full (5 Folds) ===
-  [Fold 1/5] Val=82.81% | Test M1=84.9104%, M2=46.7430% (1245.4s)
-  [Fold 2/5] Val=85.12% | Test M1=83.8632%, M2=47.3592% (1244.3s)
-  [Fold 3/5] Val=86.22% | Test M1=83.4126%, M2=49.2382% (1244.6s)
-  [Fold 4/5] Val=83.76% | Test M1=86.4558%, M2=54.0517% (1242.8s)
-  [Fold 5/5] Val=85.26% | Test M1=85.2358%, M2=48.1207% (1243.7s)
---> [Raindrop-Full | P12] Val=84.63±1.34 | M1=84.78±1.20 | M2=49.10±2.92 (1244.2s) | raw1=[84.9104, 83.8632, 83.4126, 86.4558, 85.2358] raw2=[46.743, 47.3592, 49.2382, 54.0517, 48.1207]
-
-=== [P12] Running Warpformer-Full (5 Folds) ===
-  [Fold 1/5] Val=83.26% | Test M1=84.8247%, M2=43.7789% (200.6s)
-  [Fold 2/5] Val=84.81% | Test M1=82.9380%, M2=44.8420% (200.6s)
-  [Fold 3/5] Val=86.23% | Test M1=83.0908%, M2=43.5618% (200.6s)
-  [Fold 4/5] Val=82.66% | Test M1=85.7977%, M2=49.7427% (200.6s)
-  [Fold 5/5] Val=84.53% | Test M1=82.4432%, M2=43.5134% (200.7s)
---> [Warpformer-Full | P12] Val=84.30±1.40 | M1=83.82±1.43 | M2=45.09±2.66 (200.6s) | raw1=[84.8247, 82.938, 83.0908, 85.7977, 82.4432] raw2=[43.7789, 44.842, 43.5618, 49.7427, 43.5134]
-
-=== [P12] Running tPatchGNN-Full (5 Folds) ===
-  [Fold 1/5] Val=82.15% | Test M1=85.3980%, M2=47.3188% (162.8s)
-  [Fold 2/5] Val=86.33% | Test M1=85.0962%, M2=50.6005% (162.9s)
-  [Fold 3/5] Val=86.73% | Test M1=85.2334%, M2=48.3518% (162.8s)
-  [Fold 4/5] Val=85.66% | Test M1=88.6841%, M2=56.3059% (162.5s)
-  [Fold 5/5] Val=86.85% | Test M1=85.5229%, M2=49.9149% (162.6s)
---> [tPatchGNN-Full | P12] Val=85.54±1.95 | M1=85.99±1.52 | M2=50.50±3.49 (162.7s) | raw1=[85.398, 85.0962, 85.2334, 88.6841, 85.5229] raw2=[47.3188, 50.6005, 48.3518, 56.3059, 49.9149]
 
 === [P12] Running V0 (5 Folds) ===
   [Fold 1/5] Val=82.38% | Test M1=86.5988%, M2=48.8590% (35.5s)
@@ -112,54 +36,14 @@ PTdict_list.npy saved dict_keys(['id', 'static', 'extended_static', 'arr', 'time
 --> [Ours-14D | P12] Val=86.18±1.47 | M1=86.19±1.28 | M2=51.79±3.76 (45.1s) | raw1=[87.1834, 85.9467, 84.1083, 87.2476, 86.4847] raw2=[49.6677, 52.2916, 48.8008, 58.1084, 50.0976]
 
 --- Statistical Audit vs Ours-9D on P12 (N_oof=5995) ---
-  vs SeFT-Full       : dM1=+2.05% (t_p=0.0382, boot_p=0.0000) | dM2=+5.21% (t_p=0.0078, boot_p=0.0000)
-  vs Raindrop-Full   : dM1=+1.73% (t_p=0.0029, boot_p=0.0000) | dM2=+5.36% (t_p=0.0030, boot_p=0.0000)
-  vs Warpformer-Full : dM1=+2.69% (t_p=0.0112, boot_p=0.0000) | dM2=+9.37% (t_p=0.0000, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+0.52% (t_p=0.3390, boot_p=0.8900) | dM2=+3.96% (t_p=0.0012, boot_p=0.0220)
   vs V0              : dM1=+1.09% (t_p=0.0969, boot_p=0.1360) | dM2=+4.24% (t_p=0.0433, boot_p=0.0010)
   vs Ours-14D-NoGate : dM1=+0.18% (t_p=0.4147, boot_p=0.7700) | dM2=+1.63% (t_p=0.0153, boot_p=0.4780)
   vs Ours-14D        : dM1=+0.31% (t_p=0.3859, boot_p=0.9910) | dM2=+2.67% (t_p=0.0002, boot_p=0.0030)
 
 --- Statistical Audit vs Ours-14D on P12 (N_oof=5995) ---
-  vs SeFT-Full       : dM1=+1.74% (t_p=0.0735, boot_p=0.0000) | dM2=+2.54% (t_p=0.0546, boot_p=0.0480)
-  vs Raindrop-Full   : dM1=+1.42% (t_p=0.0121, boot_p=0.0000) | dM2=+2.69% (t_p=0.0442, boot_p=0.0360)
-  vs Warpformer-Full : dM1=+2.38% (t_p=0.0119, boot_p=0.0000) | dM2=+6.71% (t_p=0.0003, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+0.21% (t_p=0.7589, boot_p=0.8890) | dM2=+1.29% (t_p=0.0360, boot_p=0.7790)
   vs V0              : dM1=+0.77% (t_p=0.1019, boot_p=0.1360) | dM2=+1.57% (t_p=0.3725, boot_p=0.4870)
   vs Ours-9D         : dM1=-0.31% (t_p=0.3859, boot_p=0.9910) | dM2=-2.67% (t_p=0.0002, boot_p=0.0030)
   vs Ours-14D-NoGate : dM1=-0.13% (t_p=0.7260, boot_p=0.7870) | dM2=-1.03% (t_p=0.0536, boot_p=0.0140)
-
-=== [P19] Running SeFT-Full (5 Folds) ===
-  [Fold 1/5] Val=91.62% | Test M1=92.1171%, M2=50.6271% (130.6s)
-  [Fold 2/5] Val=93.14% | Test M1=92.2579%, M2=49.7161% (130.8s)
-  [Fold 3/5] Val=90.12% | Test M1=91.6836%, M2=53.2697% (131.4s)
-  [Fold 4/5] Val=92.46% | Test M1=92.2084%, M2=58.1018% (131.2s)
-  [Fold 5/5] Val=92.18% | Test M1=92.9827%, M2=57.3286% (130.9s)
---> [SeFT-Full | P19] Val=91.90±1.14 | M1=92.25±0.47 | M2=53.81±3.81 (131.0s) | raw1=[92.1171, 92.2579, 91.6836, 92.2084, 92.9827] raw2=[50.6271, 49.7161, 53.2697, 58.1018, 57.3286]
-
-=== [P19] Running Raindrop-Full (5 Folds) ===
-  [Fold 1/5] Val=93.32% | Test M1=92.3938%, M2=59.8848% (658.1s)
-  [Fold 2/5] Val=93.53% | Test M1=92.3274%, M2=56.9847% (658.3s)
-  [Fold 3/5] Val=90.84% | Test M1=92.5784%, M2=59.3334% (657.1s)
-  [Fold 4/5] Val=92.76% | Test M1=92.4255%, M2=62.6574% (656.9s)
-  [Fold 5/5] Val=93.44% | Test M1=93.5967%, M2=61.9790% (657.7s)
---> [Raindrop-Full | P19] Val=92.78±1.13 | M1=92.66±0.53 | M2=60.17±2.26 (657.6s) | raw1=[92.3938, 92.3274, 92.5784, 92.4255, 93.5967] raw2=[59.8848, 56.9847, 59.3334, 62.6574, 61.979]
-
-=== [P19] Running Warpformer-Full (5 Folds) ===
-  [Fold 1/5] Val=92.04% | Test M1=91.6069%, M2=54.2294% (446.3s)
-  [Fold 2/5] Val=93.42% | Test M1=91.9585%, M2=51.9920% (446.3s)
-  [Fold 3/5] Val=89.62% | Test M1=91.2144%, M2=53.6133% (446.4s)
-  [Fold 4/5] Val=92.19% | Test M1=91.1381%, M2=55.1494% (446.9s)
-  [Fold 5/5] Val=92.31% | Test M1=92.7320%, M2=58.8584% (445.7s)
---> [Warpformer-Full | P19] Val=91.92±1.40 | M1=91.73±0.65 | M2=54.77±2.56 (446.3s) | raw1=[91.6069, 91.9585, 91.2144, 91.1381, 92.732] raw2=[54.2294, 51.992, 53.6133, 55.1494, 58.8584]
-
-=== [P19] Running tPatchGNN-Full (5 Folds) ===
-  [Fold 1/5] Val=91.03% | Test M1=91.8385%, M2=52.2880% (290.9s)
-  [Fold 2/5] Val=93.90% | Test M1=91.7431%, M2=50.7582% (291.0s)
-  [Fold 3/5] Val=90.07% | Test M1=90.9090%, M2=47.6857% (291.0s)
-  [Fold 4/5] Val=92.58% | Test M1=91.9913%, M2=51.8918% (291.2s)
-  [Fold 5/5] Val=91.40% | Test M1=91.6257%, M2=48.4471% (291.2s)
---> [tPatchGNN-Full | P19] Val=91.80±1.48 | M1=91.62±0.42 | M2=50.21±2.06 (291.1s) | raw1=[91.8385, 91.7431, 90.909, 91.9913, 91.6257] raw2=[52.288, 50.7582, 47.6857, 51.8918, 48.4471]
 
 === [P19] Running V0 (5 Folds) ===
   [Fold 1/5] Val=92.55% | Test M1=92.6571%, M2=57.1184% (34.0s)
@@ -194,63 +78,19 @@ PTdict_list.npy saved dict_keys(['id', 'static', 'extended_static', 'arr', 'time
 --> [Ours-14D | P19] Val=93.31±1.19 | M1=93.42±0.61 | M2=60.83±1.20 (51.3s) | raw1=[93.8648, 93.6423, 92.5813, 93.01, 94.011] raw2=[62.4304, 61.33, 59.1451, 60.5902, 60.6661]
 
 --- Statistical Audit vs Ours-9D on P19 (N_oof=39088) ---
-  vs SeFT-Full       : dM1=+0.82% (t_p=0.0145, boot_p=0.0090) | dM2=+5.77% (t_p=0.0262, boot_p=0.0000)
-  vs Raindrop-Full   : dM1=+0.41% (t_p=0.2781, boot_p=0.1900) | dM2=-0.59% (t_p=0.6530, boot_p=0.9120)
-  vs Warpformer-Full : dM1=+1.34% (t_p=0.0126, boot_p=0.0000) | dM2=+4.81% (t_p=0.0453, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+1.45% (t_p=0.0000, boot_p=0.0000) | dM2=+9.36% (t_p=0.0004, boot_p=0.0000)
   vs V0              : dM1=+0.42% (t_p=0.2141, boot_p=0.1610) | dM2=+1.85% (t_p=0.3400, boot_p=0.0180)
   vs Ours-14D-NoGate : dM1=-0.35% (t_p=0.1496, boot_p=0.0000) | dM2=-0.34% (t_p=0.6945, boot_p=0.6820)
   vs Ours-14D        : dM1=-0.35% (t_p=0.2077, boot_p=0.0840) | dM2=-1.25% (t_p=0.3599, boot_p=0.1610)
 
 --- Statistical Audit vs Ours-14D on P19 (N_oof=39088) ---
-  vs SeFT-Full       : dM1=+1.17% (t_p=0.0026, boot_p=0.0010) | dM2=+7.02% (t_p=0.0243, boot_p=0.0000)
-  vs Raindrop-Full   : dM1=+0.76% (t_p=0.0523, boot_p=0.0230) | dM2=+0.66% (t_p=0.6115, boot_p=0.4740)
-  vs Warpformer-Full : dM1=+1.69% (t_p=0.0007, boot_p=0.0000) | dM2=+6.06% (t_p=0.0097, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+1.80% (t_p=0.0014, boot_p=0.0000) | dM2=+10.62% (t_p=0.0001, boot_p=0.0000)
   vs V0              : dM1=+0.77% (t_p=0.0195, boot_p=0.0090) | dM2=+3.11% (t_p=0.1164, boot_p=0.0020)
   vs Ours-9D         : dM1=+0.35% (t_p=0.2077, boot_p=0.0840) | dM2=+1.25% (t_p=0.3599, boot_p=0.1610)
   vs Ours-14D-NoGate : dM1=+0.00% (t_p=0.9980, boot_p=0.1280) | dM2=+0.92% (t_p=0.3381, boot_p=0.3630)
 
 --- Statistical Audit vs Ours-14D-NoGate on P19 (N_oof=39088) ---
-  vs SeFT-Full       : dM1=+1.17% (t_p=0.0005, boot_p=0.0000) | dM2=+6.11% (t_p=0.0127, boot_p=0.0000)
-  vs Raindrop-Full   : dM1=+0.76% (t_p=0.0404, boot_p=0.0000) | dM2=-0.25% (t_p=0.8001, boot_p=0.8680)
-  vs Warpformer-Full : dM1=+1.69% (t_p=0.0004, boot_p=0.0000) | dM2=+5.15% (t_p=0.0120, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+1.80% (t_p=0.0013, boot_p=0.0000) | dM2=+9.70% (t_p=0.0005, boot_p=0.0000)
   vs V0              : dM1=+0.77% (t_p=0.0047, boot_p=0.0000) | dM2=+2.19% (t_p=0.1786, boot_p=0.0120)
   vs Ours-9D         : dM1=+0.35% (t_p=0.1496, boot_p=0.0000) | dM2=+0.34% (t_p=0.6945, boot_p=0.6820)
   vs Ours-14D        : dM1=-0.00% (t_p=0.9980, boot_p=0.1280) | dM2=-0.92% (t_p=0.3381, boot_p=0.3630)
-
-=== [PAM-NoOverlap] Running SeFT-Full (5 Folds) ===
-  [Fold 1/5] Val=91.22% | Test M1=90.8397%, M2=90.8118% (79.6s)
-  [Fold 2/5] Val=90.46% | Test M1=89.3130%, M2=89.2882% (79.4s)
-  [Fold 3/5] Val=92.75% | Test M1=91.9847%, M2=92.1324% (79.8s)
-  [Fold 4/5] Val=93.89% | Test M1=94.0840%, M2=94.1041% (79.9s)
-  [Fold 5/5] Val=88.93% | Test M1=90.0763%, M2=90.1214% (80.1s)
---> [SeFT-Full | PAM-NoOverlap] Val=91.45±1.94 | M1=91.26±1.86 | M2=91.29±1.89 (79.8s) | raw1=[90.8397, 89.313, 91.9847, 94.084, 90.0763] raw2=[90.8118, 89.2882, 92.1324, 94.1041, 90.1214]
-
-=== [PAM-NoOverlap] Running Raindrop-Full (5 Folds) ===
-  [Fold 1/5] Val=91.60% | Test M1=89.8855%, M2=89.8154% (582.6s)
-  [Fold 2/5] Val=92.75% | Test M1=90.6489%, M2=90.4594% (582.9s)
-  [Fold 3/5] Val=93.13% | Test M1=90.4580%, M2=90.5250% (582.2s)
-  [Fold 4/5] Val=92.37% | Test M1=91.9847%, M2=91.9691% (581.7s)
-  [Fold 5/5] Val=90.46% | Test M1=90.2672%, M2=90.1125% (582.4s)
---> [Raindrop-Full | PAM-NoOverlap] Val=92.06±1.06 | M1=90.65±0.80 | M2=90.58±0.83 (582.4s) | raw1=[89.8855, 90.6489, 90.458, 91.9847, 90.2672] raw2=[89.8154, 90.4594, 90.525, 91.9691, 90.1125]
-
-=== [PAM-NoOverlap] Running Warpformer-Full (5 Folds) ===
-  [Fold 1/5] Val=89.69% | Test M1=91.9847%, M2=91.9031% (37.3s)
-  [Fold 2/5] Val=91.60% | Test M1=89.8855%, M2=89.9730% (37.4s)
-  [Fold 3/5] Val=92.75% | Test M1=91.2214%, M2=91.2374% (37.4s)
-  [Fold 4/5] Val=91.60% | Test M1=91.0305%, M2=91.0141% (37.3s)
-  [Fold 5/5] Val=88.93% | Test M1=87.5954%, M2=87.3661% (37.6s)
---> [Warpformer-Full | PAM-NoOverlap] Val=90.92±1.56 | M1=90.34±1.71 | M2=90.30±1.78 (37.4s) | raw1=[91.9847, 89.8855, 91.2214, 91.0305, 87.5954] raw2=[91.9031, 89.973, 91.2374, 91.0141, 87.3661]
-
-=== [PAM-NoOverlap] Running tPatchGNN-Full (5 Folds) ===
-  [Fold 1/5] Val=90.84% | Test M1=89.8855%, M2=90.1325% (37.0s)
-  [Fold 2/5] Val=92.75% | Test M1=91.9847%, M2=92.0972% (37.1s)
-  [Fold 3/5] Val=94.27% | Test M1=92.1756%, M2=92.3189% (37.0s)
-  [Fold 4/5] Val=95.04% | Test M1=93.1298%, M2=93.0695% (37.0s)
-  [Fold 5/5] Val=91.98% | Test M1=91.2214%, M2=91.1040% (37.0s)
---> [tPatchGNN-Full | PAM-NoOverlap] Val=92.98±1.70 | M1=91.68±1.21 | M2=91.74±1.14 (37.0s) | raw1=[89.8855, 91.9847, 92.1756, 93.1298, 91.2214] raw2=[90.1325, 92.0972, 92.3189, 93.0695, 91.104]
 
 === [PAM-NoOverlap] Running V0 (5 Folds) ===
   [Fold 1/5] Val=92.75% | Test M1=91.9847%, M2=91.8430% (28.8s)
@@ -285,66 +125,14 @@ PTdict_list.npy saved dict_keys(['id', 'static', 'extended_static', 'arr', 'time
 --> [Ours-14D | PAM-NoOverlap] Val=93.44±1.63 | M1=92.67±1.61 | M2=92.59±1.70 (31.1s) | raw1=[92.5573, 91.4122, 92.9389, 95.229, 91.2214] raw2=[92.4942, 91.3454, 92.9142, 95.2567, 90.9187]
 
 --- Statistical Audit vs Ours-9D on PAM-NoOverlap (N_oof=2620) ---
-  vs SeFT-Full       : dM1=+1.45% (t_p=0.0025, boot_p=0.0020) | dM2=+1.35% (t_p=0.0019, boot_p=0.0020)
-  vs Raindrop-Full   : dM1=+2.06% (t_p=0.0250, boot_p=0.0000) | dM2=+2.07% (t_p=0.0217, boot_p=0.0000)
-  vs Warpformer-Full : dM1=+2.37% (t_p=0.0221, boot_p=0.0000) | dM2=+2.34% (t_p=0.0296, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+1.03% (t_p=0.1920, boot_p=0.0350) | dM2=+0.90% (t_p=0.2350, boot_p=0.0710)
   vs V0              : dM1=+1.49% (t_p=0.0398, boot_p=0.0010) | dM2=+1.52% (t_p=0.0391, boot_p=0.0010)
   vs Ours-14D-NoGate : dM1=+0.34% (t_p=0.1949, boot_p=0.3960) | dM2=+0.39% (t_p=0.1303, boot_p=0.2960)
   vs Ours-14D        : dM1=+0.04% (t_p=0.8835, boot_p=0.9250) | dM2=+0.06% (t_p=0.8363, boot_p=0.8310)
 
 --- Statistical Audit vs Ours-14D on PAM-NoOverlap (N_oof=2620) ---
-  vs SeFT-Full       : dM1=+1.41% (t_p=0.0027, boot_p=0.0010) | dM2=+1.29% (t_p=0.0067, boot_p=0.0020)
-  vs Raindrop-Full   : dM1=+2.02% (t_p=0.0148, boot_p=0.0000) | dM2=+2.01% (t_p=0.0155, boot_p=0.0000)
-  vs Warpformer-Full : dM1=+2.33% (t_p=0.0268, boot_p=0.0000) | dM2=+2.29% (t_p=0.0295, boot_p=0.0000)
-  vs tPatchGNN-Full  : dM1=+0.99% (t_p=0.1812, boot_p=0.0510) | dM2=+0.84% (t_p=0.2485, boot_p=0.0980)
   vs V0              : dM1=+1.45% (t_p=0.0173, boot_p=0.0010) | dM2=+1.46% (t_p=0.0153, boot_p=0.0000)
   vs Ours-9D         : dM1=-0.04% (t_p=0.8835, boot_p=0.9250) | dM2=-0.06% (t_p=0.8363, boot_p=0.8310)
   vs Ours-14D-NoGate : dM1=+0.31% (t_p=0.1778, boot_p=0.4660) | dM2=+0.34% (t_p=0.1131, boot_p=0.4030)
-
-=== [PAM-LOSO] Running SeFT-Full (8 Folds) ===
-  [Fold 1/8] Val=68.39% | Test M1=70.7792%, M2=69.2187% (86.6s)
-  [Fold 2/8] Val=93.12% | Test M1=66.3793%, M2=58.9031% (87.2s)
-  [Fold 3/8] Val=91.29% | Test M1=91.9028%, M2=78.5460% (89.5s)
-  [Fold 4/8] Val=88.48% | Test M1=90.9910%, M2=90.8370% (85.3s)
-  [Fold 5/8] Val=90.24% | Test M1=86.5169%, M2=86.0323% (85.0s)
-  [Fold 6/8] Val=95.78% | Test M1=83.1361%, M2=81.7035% (86.0s)
-  [Fold 7/8] Val=84.92% | Test M1=90.0602%, M2=86.7703% (85.4s)
-  [Fold 8/8] Val=81.82% | Test M1=91.3408%, M2=90.8104% (85.5s)
---> [SeFT-Full | PAM-LOSO] Val=86.75±8.64 | M1=83.89±9.96 | M2=80.35±11.22 (86.3s) | raw1=[70.7792, 66.3793, 91.9028, 90.991, 86.5169, 83.1361, 90.0602, 91.3408] raw2=[69.2187, 58.9031, 78.546, 90.837, 86.0323, 81.7035, 86.7703, 90.8104]
-
-=== [PAM-LOSO] Running Raindrop-Full (8 Folds) ===
-  [Fold 1/8] Val=89.94% | Test M1=84.4156%, M2=84.3396% (628.3s)
-  [Fold 2/8] Val=92.71% | Test M1=44.8276%, M2=33.1607% (639.4s)
-  [Fold 3/8] Val=89.79% | Test M1=87.4494%, M2=87.1835% (650.8s)
-  [Fold 4/8] Val=84.27% | Test M1=83.7838%, M2=81.8167% (619.4s)
-  [Fold 5/8] Val=83.73% | Test M1=78.9326%, M2=78.3431% (615.6s)
-  [Fold 6/8] Val=95.18% | Test M1=81.9527%, M2=81.0337% (623.3s)
-  [Fold 7/8] Val=68.99% | Test M1=58.4337%, M2=57.1458% (619.0s)
-  [Fold 8/8] Val=84.09% | Test M1=59.7765%, M2=57.3992% (622.1s)
---> [Raindrop-Full | PAM-LOSO] Val=86.09±8.11 | M1=72.45±15.81 | M2=70.05±18.95 (627.2s) | raw1=[84.4156, 44.8276, 87.4494, 83.7838, 78.9326, 81.9527, 58.4337, 59.7765] raw2=[84.3396, 33.1607, 87.1835, 81.8167, 78.3431, 81.0337, 57.1458, 57.3992]
-
-=== [PAM-LOSO] Running Warpformer-Full (8 Folds) ===
-  [Fold 1/8] Val=75.29% | Test M1=77.9221%, M2=76.2258% (40.3s)
-  [Fold 2/8] Val=93.52% | Test M1=83.3333%, M2=82.8001% (40.8s)
-  [Fold 3/8] Val=91.59% | Test M1=90.6883%, M2=68.4600% (41.6s)
-  [Fold 4/8] Val=83.43% | Test M1=84.9850%, M2=84.2930% (39.8s)
-  [Fold 5/8] Val=88.17% | Test M1=80.0562%, M2=79.4358% (39.8s)
-  [Fold 6/8] Val=96.39% | Test M1=88.4615%, M2=88.0453% (39.9s)
-  [Fold 7/8] Val=62.29% | Test M1=86.4458%, M2=83.0267% (39.9s)
-  [Fold 8/8] Val=83.77% | Test M1=65.6425%, M2=61.7853% (39.9s)
---> [Warpformer-Full | PAM-LOSO] Val=84.30±11.12 | M1=82.19±7.89 | M2=78.01±8.85 (40.3s) | raw1=[77.9221, 83.3333, 90.6883, 84.985, 80.0562, 88.4615, 86.4458, 65.6425] raw2=[76.2258, 82.8001, 68.46, 84.293, 79.4358, 88.0453, 83.0267, 61.7853]
-
-=== [PAM-LOSO] Running tPatchGNN-Full (8 Folds) ===
-  [Fold 1/8] Val=67.24% | Test M1=81.1688%, M2=79.8398% (39.4s)
-  [Fold 2/8] Val=91.09% | Test M1=71.5517%, M2=72.1687% (40.0s)
-  [Fold 3/8] Val=90.99% | Test M1=89.8785%, M2=89.7748% (40.9s)
-  [Fold 4/8] Val=91.01% | Test M1=86.7868%, M2=84.6907% (39.0s)
-  [Fold 5/8] Val=88.76% | Test M1=84.8315%, M2=83.9744% (38.8s)
-  [Fold 6/8] Val=94.28% | Test M1=76.6272%, M2=74.6499% (39.1s)
-  [Fold 7/8] Val=89.39% | Test M1=91.5663%, M2=91.4902% (39.0s)
-  [Fold 8/8] Val=81.17% | Test M1=74.8603%, M2=70.0920% (39.0s)
---> [tPatchGNN-Full | PAM-LOSO] Val=86.74±8.74 | M1=82.16±7.31 | M2=80.84±8.00 (39.4s) | raw1=[81.1688, 71.5517, 89.8785, 86.7868, 84.8315, 76.6272, 91.5663, 74.8603] raw2=[79.8398, 72.1687, 89.7748, 84.6907, 83.9744, 74.6499, 91.4902, 70.092]
 
 === [PAM-LOSO] Running V0 (8 Folds) ===
   [Fold 1/8] Val=81.90% | Test M1=81.8182%, M2=81.2634% (31.0s)
@@ -391,28 +179,16 @@ PTdict_list.npy saved dict_keys(['id', 'static', 'extended_static', 'arr', 'time
 --> [Ours-14D | PAM-LOSO] Val=89.14±4.57 | M1=85.75±8.41 | M2=83.19±9.50 (33.5s) | raw1=[84.7403, 90.5172, 91.0931, 88.5886, 84.5506, 85.503, 94.2771, 66.7598] raw2=[84.4839, 89.9662, 78.0557, 88.3666, 83.6057, 84.8072, 93.5421, 62.6766]
 
 --- Statistical Audit vs Ours-9D on PAM-LOSO (N_oof=2620) ---
-  vs SeFT-Full       : dM1=+0.24% (t_p=0.9611, boot_p=0.9470) | dM2=+0.84% (t_p=0.8897, boot_p=0.9380)
-  vs Raindrop-Full   : dM1=+11.68% (t_p=0.0685, boot_p=0.0000) | dM2=+11.14% (t_p=0.1592, boot_p=0.0000)
-  vs Warpformer-Full : dM1=+1.93% (t_p=0.2182, boot_p=0.1620) | dM2=+3.18% (t_p=0.1491, boot_p=0.1610)
-  vs tPatchGNN-Full  : dM1=+1.97% (t_p=0.4242, boot_p=0.3860) | dM2=+0.36% (t_p=0.9095, boot_p=0.3600)
   vs V0              : dM1=+2.55% (t_p=0.3531, boot_p=0.2890) | dM2=+2.50% (t_p=0.3803, boot_p=0.3430)
   vs Ours-14D-NoGate : dM1=-0.14% (t_p=0.9218, boot_p=0.8550) | dM2=-1.77% (t_p=0.4164, boot_p=0.9660)
   vs Ours-14D        : dM1=-1.63% (t_p=0.0850, boot_p=0.0240) | dM2=-2.00% (t_p=0.0741, boot_p=0.0170)
 
 --- Statistical Audit vs Ours-14D on PAM-LOSO (N_oof=2620) ---
-  vs SeFT-Full       : dM1=+1.87% (t_p=0.7189, boot_p=0.7080) | dM2=+2.84% (t_p=0.6491, boot_p=0.6870)
-  vs Raindrop-Full   : dM1=+13.31% (t_p=0.0656, boot_p=0.0000) | dM2=+13.14% (t_p=0.1341, boot_p=0.0000)
-  vs Warpformer-Full : dM1=+3.56% (t_p=0.0330, boot_p=0.0080) | dM2=+5.18% (t_p=0.0165, boot_p=0.0070)
-  vs tPatchGNN-Full  : dM1=+3.59% (t_p=0.2335, boot_p=0.1610) | dM2=+2.35% (t_p=0.4981, boot_p=0.1130)
   vs V0              : dM1=+4.18% (t_p=0.1599, boot_p=0.0030) | dM2=+4.49% (t_p=0.1529, boot_p=0.0040)
   vs Ours-9D         : dM1=+1.63% (t_p=0.0850, boot_p=0.0240) | dM2=+2.00% (t_p=0.0741, boot_p=0.0170)
   vs Ours-14D-NoGate : dM1=+1.49% (t_p=0.1458, boot_p=0.1230) | dM2=+0.22% (t_p=0.9032, boot_p=0.0340)
 
 --- Statistical Audit vs Ours-14D-NoGate on PAM-LOSO (N_oof=2620) ---
-  vs SeFT-Full       : dM1=+0.38% (t_p=0.9380, boot_p=0.9550) | dM2=+2.61% (t_p=0.6708, boot_p=0.9920)
-  vs Raindrop-Full   : dM1=+11.82% (t_p=0.0970, boot_p=0.0000) | dM2=+12.91% (t_p=0.1208, boot_p=0.0060)
-  vs Warpformer-Full : dM1=+2.07% (t_p=0.1980, boot_p=0.1080) | dM2=+4.96% (t_p=0.1086, boot_p=0.1290)
-  vs tPatchGNN-Full  : dM1=+2.11% (t_p=0.4478, boot_p=0.4280) | dM2=+2.13% (t_p=0.4512, boot_p=0.4200)
   vs V0              : dM1=+2.70% (t_p=0.4217, boot_p=0.3750) | dM2=+4.27% (t_p=0.2473, boot_p=0.4700)
   vs Ours-9D         : dM1=+0.14% (t_p=0.9218, boot_p=0.8550) | dM2=+1.77% (t_p=0.4164, boot_p=0.9660)
   vs Ours-14D        : dM1=-1.49% (t_p=0.1458, boot_p=0.1230) | dM2=-0.22% (t_p=0.9032, boot_p=0.0340)
@@ -454,25 +230,3 @@ PTdict_list.npy saved dict_keys(['id', 'static', 'extended_static', 'arr', 'time
 --> [Drop 10% | Ours-14D-Full     ] AUROC=84.85±1.44 | AUPRC=50.27±3.64
 --> [Drop 30% | Ours-14D-Full     ] AUROC=82.31±1.83 | AUPRC=45.98±1.18
 --> [Drop 50% | Ours-14D-Full     ] AUROC=79.69±1.73 | AUPRC=41.11±1.77
-
-=== P12 Exact Channel Attribution (Ours-9D, Official ts_params.npy Names) ===
-  Attn Top  1: [10] GCS          -> Attn=5.03%±2.96% | dAUPRC=+10.156%
-  Attn Top  2: [26] Platelets    -> Attn=4.58%±2.62% | dAUPRC=+0.528%
-  Attn Top  3: [25] PaO2         -> Attn=4.33%±2.75% | dAUPRC=+0.151%
-  Attn Top  4: [23] Na           -> Attn=3.97%±1.20% | dAUPRC=+0.007%
-  Attn Top  5: [30] Temp         -> Attn=3.97%±1.17% | dAUPRC=+0.722%
-  Attn Top  6: [14] HR           -> Attn=3.71%±1.44% | dAUPRC=+0.702%
-  Attn Top  7: [24] PaCO2        -> Attn=3.47%±1.16% | dAUPRC=+0.107%
-  Attn Top  8: [34] WBC          -> Attn=3.29%±0.66% | dAUPRC=+0.096%
-  Attn Top  9: [12] HCO3         -> Attn=3.23%±0.48% | dAUPRC=+0.152%
-  Attn Top 10: [15] K            -> Attn=3.22%±0.46% | dAUPRC=+0.300%
-  DropImp Top  1: [10] GCS          -> dAUPRC=+10.156%±3.859% | Attn=5.03%
-  DropImp Top  2: [33] Urine        -> dAUPRC=+1.271%±0.917% | Attn=2.87%
-  DropImp Top  3: [16] Lactate      -> dAUPRC=+1.032%±0.612% | Attn=2.12%
-  DropImp Top  4: [ 5] Bilirubin    -> dAUPRC=+0.758%±0.635% | Attn=1.88%
-  DropImp Top  5: [30] Temp         -> dAUPRC=+0.722%±0.836% | Attn=3.97%
-  DropImp Top  6: [14] HR           -> dAUPRC=+0.702%±0.385% | Attn=3.71%
-  DropImp Top  7: [ 9] FiO2         -> dAUPRC=+0.556%±0.820% | Attn=2.84%
-  DropImp Top  8: [26] Platelets    -> dAUPRC=+0.528%±0.444% | Attn=4.58%
-  DropImp Top  9: [13] HCT          -> dAUPRC=+0.474%±0.479% | Attn=2.85%
-  DropImp Top 10: [27] RespRate     -> dAUPRC=+0.387%±0.455% | Attn=2.14%

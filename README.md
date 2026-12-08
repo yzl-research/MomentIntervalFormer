@@ -17,10 +17,10 @@ MomentIntervalFormer/
 │   ├── data.py                                 # P12, P19, PAMAP2 loaders, train-only standardization, and corruption transforms
 │   └── training.py                             # Training loops, evaluation metrics, and paired statistical tests
 ├── scripts/
-│   ├── run_main_benchmarks.py                  # Main MomentIntervalFormer variants (V0, Ours-9D/14D), P12 semantic subsets, dropout & occlusion
+│   ├── run_main_benchmarks.py                  # Main MomentIntervalFormer variants (V0, Ours-9D/14D), P12 semantic subsets & dropout
 │   ├── eval_disjoint_and_pam_sensitivity.py    # Record-disjoint P12 (V0, Ours-9D/14D), PAM LR probe, and two-seed PAM masking
 │   ├── eval_moment_mlp_ablations.py            # Record-disjoint & official P12 matched 9-D Moment-MLP ablations
-│   ├── eval_occlusion_and_controls.py          # Internal sensitivity controls (2x2 Norm grid, Branch-B masking/shrinkage, 5-fold occlusion)
+│   ├── eval_occlusion_and_controls.py          # Record-disjoint 5-fold P12 channel occlusion attribution (Fig. 5b)
 │   ├── eval_calibration_and_ablations.py       # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2(A--B) controls
 │   ├── eval_fp32_runtime.py                    # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing benchmark
 │   ├── eval_convergence_probes.py              # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
@@ -37,10 +37,10 @@ MomentIntervalFormer/
 │       ├── run_official_tpatchgnn.py           # P12 diagnostic exclusion: forecasting-native t-PatchGNN
 │       └── run_official_timecheat.py           # P12 diagnostic exclusion: multi-task TimeCHEAT (native classification interface)
 └── results/
-    ├── main_benchmarks_log.txt                 # MomentIntervalFormer (P12 official, P19, PAM-5F, LOSO, SemGroup, dropout)
+    ├── main_benchmarks_log.txt                 # MomentIntervalFormer benchmarks (V0, Ours-9D/14D), P12 semantic subsets & sensor dropout
     ├── p12_disjoint_and_pam_checks.json        # Record-disjoint P12 (V0, Ours-9D, Ours-14D), PAM LR & two-seed mask checks
     ├── p12_disjoint_baselines_and_mlp.json     # Matched 9-D Moment-MLP controls & parity check
-    ├── supplementary_controls.json             # Appendix B internal controls & 5-fold P12 occlusion sensitivity
+    ├── supplementary_controls.json             # Record-disjoint 5-fold P12 occlusion attribution & attention weights (Fig. 5b)
     ├── supplementary_convergence_probes.json   # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
     ├── calibration_and_unified_controls.json   # Unified per-epoch clipped Part A (Brier/ECE + Ours-14D-NoGate) & Table B2(A--B) controls
     ├── fp32_runtime_benchmark.json             # Pure-FP32 accuracy & single-T4 timing (default BS & Fold-1 matched small BS)
@@ -83,10 +83,10 @@ All external baseline runs execute the unmodified core architectures from five c
 | Script | Result Log | Manuscript Sections & Figures |
 | :--- | :--- | :--- |
 | `scripts/official_baselines/*.py` | `results/official_baselines/*.json` | Tables 1, 2, 4, A1, B1, B3; Figs. 2, 5(a) |
-| `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4; Figs. 2--5; SemGroup, sensor dropout & attribution |
+| `scripts/run_main_benchmarks.py` | `results/main_benchmarks_log.txt` | Tables 1--4; Figs. 2--5; P12 semantic subsets & sensor dropout |
 | `scripts/eval_disjoint_and_pam_sensitivity.py` | `results/p12_disjoint_and_pam_checks.json` | Tables 1, A2(A--B), B1; Fig. 2(a) |
 | `scripts/eval_moment_mlp_ablations.py` | `results/p12_disjoint_baselines_and_mlp.json` | Table 3, Table A2(A); Figs. 3(b), 4 |
-| `scripts/eval_occlusion_and_controls.py` | `results/supplementary_controls.json` | 5-fold P12 occlusion sensitivity (Fig. 5b) |
+| `scripts/eval_occlusion_and_controls.py` | `results/supplementary_controls.json` | Sole occlusion attribution log for 5-fold P12-Disjoint (Fig. 5b) |
 | `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2(A--B), B3; Figs. 2, 5(a) |
 | `scripts/eval_fp32_runtime.py` | `results/fp32_runtime_benchmark.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
 | `scripts/eval_convergence_probes.py` | `results/supplementary_convergence_probes.json` | Sect. 3.1 (mTAND P19 diagnostics) & Sect. 4.3 (50-epoch convergence) |
@@ -138,8 +138,8 @@ python scripts/eval_fp32_runtime.py --data_root ./data --out_dir ./results
 # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
 python scripts/eval_convergence_probes.py --data_root ./data --out_dir ./results --repo_root ./external_repos
 
-# 5-fold P12 occlusion sensitivity (Fig. 5b)
-python scripts/eval_occlusion_and_controls.py --blocks 5 --data_root ./data --out_dir ./results
+# 5-fold P12-Disjoint occlusion attribution (Fig. 5b)
+python scripts/eval_occlusion_and_controls.py --data_root ./data --out_dir ./results
 
 # Official external baseline runners accept --data_root, --out_dir, and --repo_root (or env vars IMTS_DATA_ROOT / IMTS_OUT_DIR / IMTS_REPO_ROOT)
 python scripts/official_baselines/run_official_p12_baselines.py --data_root ./data --out_dir ./results --repo_root ./external_repos
@@ -153,7 +153,7 @@ For official external repository compatibility, `Raindrop_v2` and `Hi-Patch` use
 - **Single-GPU execution on multi-GPU nodes**: Some JSON metadata record `gpu_count: 2` / `ngpus: 2` from dual-T4 environments used to run independent models or folds concurrently; every single model and fold executes strictly on one Tesla T4 GPU without data parallelism.
 - **Internal probability calibration**: External baseline scripts save test-fold predictions (`*.npz`) without validation-split logits (`Cal. = --` in Table B3), so validation-fitted Platt and temperature calibration are evaluated strictly across internal models.
 - **PAM-LOSO FP16 variance**: Across repeated FP16 runs of `Ours-14D-NoGate` (`results/main_benchmarks_log.txt` vs. `results/calibration_and_unified_controls.json`), 7 of 8 folds agree to four decimals (`Ours-14D` differs by `<=0.04%`), while Fold 3 (`seed=46`) shifts early-stopping epoch on its single-subject validation fold (`85.29%/83.58%` vs. `91.89%/91.64%`).
-- **Occlusion and convergence controls**: `results/supplementary_controls.json` logs 5-fold disjoint occlusion (`block5_occlusion_5fold`, `--schedule epoch`, `base_auroc=85.90±0.37%`, `base_auprc=54.58±2.78%`) and channel-pooling attention weights. `results/supplementary_convergence_probes.json` records P19 Fold-1 `mTAND (+Static)` sensitivity probes (`20` vs. `50` epochs, `n_query=60`, unweighted CE: `27.46%--30.19%` AUPRC) and 50-epoch P12-Disjoint convergence checks (`Ours-9D` 5/5 folds `85.93/54.37%`, `mTAND (+Static)` F1 `85.16/52.01%`, `Warpformer (+Static)` F1 `86.33/52.09%`, all peaking by epochs 10--20).
+- **Occlusion and convergence controls**: `results/supplementary_controls.json` is the sole occlusion source reported in Sect. 3.5 and Fig. 5(b), recording 5-fold P12-Disjoint occlusion attribution (`block5_occlusion_5fold`, unified epoch-level schedule, `base_auroc=85.90±0.37%`, `base_auprc=54.58±2.78%`) and channel-pooling attention weights. `results/supplementary_convergence_probes.json` records P19 Fold-1 `mTAND (+Static)` sensitivity probes (`20` vs. `50` epochs, `n_query=60`, unweighted CE: `27.46%--30.19%` AUPRC) and 50-epoch P12-Disjoint convergence checks (`Ours-9D` 5/5 folds `85.93/54.37%`, `mTAND (+Static)` F1 `85.16/52.01%`, `Warpformer (+Static)` F1 `86.33/52.09%`, all peaking by epochs 10--20).
 
 ## License
 

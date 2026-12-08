@@ -217,8 +217,6 @@ class MomentIntervalFormer(nn.Module):
                 dim=-1,
             )
 
-    # Alias preserved for readability in descriptor invariance checks
-    compute_14d_descriptors = compute_descriptors
 
     def _get_perm_row(self, x_row, m_row, t_row, sv_row):
         nz = torch.nonzero(sv_row, as_tuple=False)

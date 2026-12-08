@@ -677,7 +677,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
                 labels_p12_p19,
                 [official["P19-Disjoint"][k]["m2"] for k in models],
                 [official["P19-Disjoint"][k]["s2"] for k in models],
-                (23.0, 68.5),
+                (23.0, 69.5),
             ),
             (
                 axes[1, 0],
@@ -686,7 +686,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
                 labels_pam,
                 [official["PAM-NoOverlap"][k]["m1"] for k in models],
                 [official["PAM-NoOverlap"][k]["s1"] for k in models],
-                (87.5, 96.8),
+                (87.5, 97.4),
             ),
         ]
 
@@ -705,7 +705,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
                     capsize=2.8, markersize=ms, markeredgecolor="white", markeredgewidth=0.5, zorder=3,
                 )
                 ax.text(
-                    mu + sd + (xlim[1] - xlim[0]) * 0.016, yi, f"{mu:.2f}",
+                    mu + sd + (xlim[1] - xlim[0]) * 0.022, yi, f"{mu:.2f}",
                     va="center", ha="left", fontsize=6.7, fontweight="bold" if is_best else "normal", color="#111827",
                 )
             ax.set_yticks(y)
@@ -736,19 +736,13 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
             t_max = max(row_times)
             t_min = min(row_times)
             t_txt = f"{t_min:.0f}–{t_max:.0f} s" if t_max < 1000 else f"{t_min/1000:.1f}–{t_max/1000:.1f} ks"
-            if mk == "Hi-Patch":
-                ax_t.text(
-                    t_min * 0.68, yi, t_txt, va="center", ha="right", fontsize=6.5,
-                    fontweight="normal", color="#111827",
-                )
-            else:
-                ax_t.text(
-                    t_max * 1.48, yi, t_txt, va="center", ha="left", fontsize=6.5,
-                    fontweight="bold" if mk == "Ours-9D" else "normal", color="#111827",
-                )
+            ax_t.text(
+                t_max * 1.48, yi, t_txt, va="center", ha="left", fontsize=6.5,
+                fontweight="bold" if mk == "Ours-9D" else "normal", color="#111827",
+            )
 
         ax_t.set_xscale("log")
-        ax_t.set_xlim(9.0, 220000.0)
+        ax_t.set_xlim(9.0, 380000.0)
         ax_t.set_xticks([10, 100, 1000, 10000])
         ax_t.set_xticklabels([r"$10^1$", r"$10^2$", r"$10^3$", r"$10^4$"])
         ax_t.set_yticks(y)
@@ -798,21 +792,21 @@ def build_fig3_ablation(
 
         # Panel (a): 8 Semantic subsets + Compact Ours-9D (Official 5-Split)
         sem_items = [
-            ("DensityOnly", "DensityOnly (2D)", PALETTE["blue"], "o"),
-            ("TimingBoundaryOnly", "BoundaryOnly (2D)", PALETTE["blue"], "o"),
-            ("PointProcessTimingOnly", "Boundary+PP (5D)", PALETTE["blue"], "o"),
-            ("ValueOnly", "ValueOnly (5D)", PALETTE["bluish_green"], "s"),
-            ("Density+Value", "Density+Value (7D)", PALETTE["bluish_green"], "s"),
-            ("SemGroup-9D", "SemGroup-9D (mask)", PALETTE["sky_blue"], "^"),
-            ("SemGroup-12D", "SemGroup-12D (+PP)", PALETTE["sky_blue"], "^"),
-            ("SemGroup-14D", "SemGroup-14D (+Dir)", PALETTE["orange"], "v"),
+            ("DensityOnly", "Density (2D)", PALETTE["blue"], "o"),
+            ("TimingBoundaryOnly", "Boundary (2D)", PALETTE["blue"], "o"),
+            ("PointProcessTimingOnly", "Bnd.+PP (5D)", PALETTE["blue"], "o"),
+            ("ValueOnly", "Value (5D)", PALETTE["bluish_green"], "s"),
+            ("Density+Value", "Dens.+Val (7D)", PALETTE["bluish_green"], "s"),
+            ("SemGroup-9D", "SemGrp-9D", PALETTE["sky_blue"], "^"),
+            ("SemGroup-12D", "SemGrp-12D", PALETTE["sky_blue"], "^"),
+            ("SemGroup-14D", "SemGrp-14D", PALETTE["orange"], "v"),
         ]
         x1 = np.arange(len(sem_items) + 1)
         vals1 = [sem[k]["prc_m"] for k, *_ in sem_items] + [p12_main[("Ours-9D", "P12")]["m2"]]
         errs1 = [sem[k]["prc_s"] for k, *_ in sem_items] + [p12_main[("Ours-9D", "P12")]["s2"]]
         cols1 = [c for _, _, c, _ in sem_items] + [PALETTE["vermillion"]]
         mrks1 = [mk for _, _, _, mk in sem_items] + ["D"]
-        lbls1 = [lb for _, lb, _, _ in sem_items] + ["Ours-9D (Compact)"]
+        lbls1 = [lb for _, lb, _, _ in sem_items] + ["Ours-9D"]
 
         for xi, mu, sd, col, mk in zip(x1, vals1, errs1, cols1, mrks1):
             ax1.errorbar(xi, mu, yerr=sd, fmt=mk, color=col, ecolor=col, elinewidth=1.15, capsize=2.5, markersize=4.8, zorder=3)
@@ -833,7 +827,7 @@ def build_fig3_ablation(
         ax1.legend(
             handles=sem_handles, loc="upper left", ncol=3, fontsize=5.9,
             frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.20, columnspacing=0.45, handletextpad=0.20,
+            borderpad=0.24, columnspacing=0.55, handletextpad=0.22,
         )
 
         ax1.set_xticks(x1)
@@ -946,19 +940,19 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any], f
 
         ax2.annotate(
             f"Ours-14D: {prc_14d:.2f}%",
-            xy=(50.0, prc_14d), xytext=(53.5, 46.5),
+            xy=(50.0, prc_14d), xytext=(53.5, 48.2),
             va="bottom", ha="left", fontsize=6.5, color=PALETTE["bluish_green"],
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
         ax2.annotate(
             f"Ours-9D: {prc_9d:.2f}%\n(+{prc_9d - prc_v0:.2f}% vs. V0)",
-            xy=(50.0, prc_9d), xytext=(53.5, 40.8),
+            xy=(50.0, prc_9d), xytext=(53.5, 40.6),
             va="center", ha="left", fontsize=6.5, fontweight="bold", color=PALETTE["vermillion"],
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
         ax2.annotate(
             f"V0: {prc_v0:.2f}%",
-            xy=(50.0, prc_v0), xytext=(53.5, 36.2),
+            xy=(50.0, prc_v0), xytext=(53.5, 35.4),
             va="center", ha="left", fontsize=6.5, color=PALETTE["blue"],
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )

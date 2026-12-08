@@ -4,9 +4,9 @@
 Evaluates MomentIntervalFormer variants (V0, Ours-9D, Ours-14D-NoGate, Ours-14D)
 across P12 (official 5 splits), P19 (record-disjoint 5-fold CV), PAM-NoOverlap
 (window-disjoint 5-fold CV), and 8-fold LOSO PAM, followed by P12 14-D semantic
-subsets, architectural ablations, without-replacement sensor dropout, and
-channel-occlusion attribution. (Official external repository runners live in
-scripts/official_baselines/.)
+subsets, architectural ablations, and without-replacement sensor dropout.
+(Record-disjoint P12 occlusion attribution lives in scripts/eval_occlusion_and_controls.py,
+and official external repository runners live in scripts/official_baselines/.)
 """
 
 import argparse
@@ -30,7 +30,7 @@ from moment_interval_former import (
     seed_everything,
     train_one_fold,
 )
-from moment_interval_former.data import drop_sensors_exact, ensure_p12, load_split
+from moment_interval_former.data import drop_sensors_exact, load_split
 
 
 def main():
@@ -160,7 +160,7 @@ def main():
             flush=True,
         )
 
-    print("\n=== P12 Without-Replacement Sensor Dropout & Channel Attribution ===", flush=True)
+    print("\n=== P12 Without-Replacement Sensor Dropout ===", flush=True)
     drop_specs = [
         ("V0", lambda di, ds: MomentIntervalFormer(di, ds, 1, use_moments=False)),
         ("Moment-MLP-NoGate", lambda di, ds: MomentIntervalFormer(di, ds, 1, mom_dim=14, use_gate=False, use_chan_attn=False)),
@@ -171,9 +171,6 @@ def main():
     ]
     drop_rates = [0.0, 0.1, 0.3, 0.5]
     drop_res = {nm: {dr: ([], []) for dr in drop_rates} for nm, _ in drop_specs}
-    attn_folds, perm_folds = [], []
-    base_p12 = ensure_p12(args.data_root)
-    ts_names = list(np.load(os.path.join(base_p12, "processed_data", "ts_params.npy"), allow_pickle=True))
 
     for sp in range(1, 6):
         tr, va, te, di, ds = load_split("P12", sp, data_root=args.data_root)
@@ -202,39 +199,6 @@ def main():
                 drop_res[nm][dr][0].append(a)
                 drop_res[nm][dr][1].append(p)
 
-            if nm == "Ours-9D":
-                mdl.eval()
-                te_ld = DataLoader(
-                    TensorDataset(torch.from_numpy(xte), torch.from_numpy(mte), torch.from_numpy(tte), torch.from_numpy(ste)),
-                    batch_size=256,
-                    shuffle=False,
-                )
-                cws = []
-                with torch.no_grad():
-                    for xb, mb, tb, sb in te_ld:
-                        _, cw = mdl(xb.to(dev), mb.to(dev), tb.to(dev), sb.to(dev), return_attn=True)
-                        cws.append(cw.squeeze(-1).cpu().numpy())
-                attn_folds.append(np.concatenate(cws, axis=0).mean(axis=0) * 100.0)
-                ch_imp = np.zeros(di, dtype=np.float64)
-                for c_i in range(di):
-                    xc, mc = xte.copy(), mte.copy()
-                    xc[:, :, c_i] = 0.0
-                    mc[:, :, c_i] = 0.0
-                    c_ld = DataLoader(
-                        TensorDataset(
-                            torch.from_numpy(xc),
-                            torch.from_numpy(mc),
-                            torch.from_numpy(tte),
-                            torch.from_numpy(ste),
-                            torch.from_numpy(yte),
-                        ),
-                        batch_size=256,
-                        shuffle=False,
-                    )
-                    _, p_c, _, _ = eval_preds(mdl, c_ld, dev, 1)
-                    ch_imp[c_i] = t2 - p_c
-                perm_folds.append(ch_imp)
-
     for nm, _ in drop_specs:
         for dr in drop_rates:
             al, pl = drop_res[nm][dr]
@@ -243,22 +207,6 @@ def main():
                 f"AUPRC={np.mean(pl):.2f}+/-{np.std(pl, ddof=1):.2f}",
                 flush=True,
             )
-
-    aw = np.stack(attn_folds, axis=0)
-    pi = np.stack(perm_folds, axis=0)
-    print("\n=== P12 Channel Attribution (Ours-9D) ===", flush=True)
-    for rk, ci in enumerate(np.argsort(-aw.mean(axis=0))[:10], 1):
-        print(
-            f"  Attn Top {rk:2d}: [{ci:2d}] {str(ts_names[ci]):12s} -> "
-            f"Attn={aw[:, ci].mean():.2f}%+/-{aw[:, ci].std(ddof=1):.2f}% | dAUPRC={pi[:, ci].mean():+.3f}%",
-            flush=True,
-        )
-    for rk, ci in enumerate(np.argsort(-pi.mean(axis=0))[:10], 1):
-        print(
-            f"  DropImp Top {rk:2d}: [{ci:2d}] {str(ts_names[ci]):12s} -> "
-            f"dAUPRC={pi[:, ci].mean():+.3f}%+/-{pi[:, ci].std(ddof=1):.3f}% | Attn={aw[:, ci].mean():.2f}%",
-            flush=True,
-        )
 
 
 if __name__ == "__main__":
