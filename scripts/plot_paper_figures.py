@@ -86,16 +86,16 @@ def parse_main_log(path: pathlib.Path) -> dict[str, Any]:
     drop: dict[tuple[int, str], dict[str, float]] = {}
 
     pat_main = re.compile(
-        r"--> \[([^|\]]+)\|\s*([^\]]+)\]\s+Val=([\d.]+)±([\d.]+)\s+\|\s+M1=([\d.]+)±([\d.]+)\s+\|\s+M2=([\d.]+)±([\d.]+).*?raw1=\[([^\]]+)\]"
+        r"--> \[([^|\]]+)\|\s*([^\]]+)\]\s+Val=([\d.]+)(?:±|\+/-)([\d.]+)\s+\|\s+M1=([\d.]+)(?:±|\+/-)([\d.]+)\s+\|\s+M2=([\d.]+)(?:±|\+/-)([\d.]+).*?raw1=\[([^\]]+)\]"
     )
     pat_sem = re.compile(
-        r"--> \[SemGroup\s+([^\]]+?)\s*\]\s+AUROC=([\d.]+)±([\d.]+)\s+\|\s+AUPRC=([\d.]+)±([\d.]+)"
+        r"--> \[SemGroup\s+([^\]]+?)\s*\]\s+AUROC=([\d.]+)(?:±|\+/-)([\d.]+)\s+\|\s+AUPRC=([\d.]+)(?:±|\+/-)([\d.]+)"
     )
     pat_arch = re.compile(
-        r"--> \[ArchAbl\s+([^\]]+?)\s*\]\s+AUROC=([\d.]+)±([\d.]+)\s+\|\s+AUPRC=([\d.]+)±([\d.]+)"
+        r"--> \[ArchAbl\s+([^\]]+?)\s*\]\s+AUROC=([\d.]+)(?:±|\+/-)([\d.]+)\s+\|\s+AUPRC=([\d.]+)(?:±|\+/-)([\d.]+)"
     )
     pat_drop = re.compile(
-        r"--> \[Drop\s+(\d+)%\s*\|\s*([^\]]+?)\s*\]\s+AUROC=([\d.]+)±([\d.]+)\s+\|\s+AUPRC=([\d.]+)±([\d.]+)"
+        r"--> \[Drop\s+(\d+)%\s*\|\s*([^\]]+?)\s*\]\s+AUROC=([\d.]+)(?:±|\+/-)([\d.]+)\s+\|\s+AUPRC=([\d.]+)(?:±|\+/-)([\d.]+)"
     )
 
     for line in txt.splitlines():
@@ -797,9 +797,9 @@ def build_fig3_ablation(
             ("PointProcessTimingOnly", "Bnd.+PP (5D)", PALETTE["blue"], "o"),
             ("ValueOnly", "Value (5D)", PALETTE["bluish_green"], "s"),
             ("Density+Value", "Dens.+Val (7D)", PALETTE["bluish_green"], "s"),
-            ("SemGroup-9D", "SemGrp-9D", PALETTE["sky_blue"], "^"),
-            ("SemGroup-12D", "SemGrp-12D", PALETTE["sky_blue"], "^"),
-            ("SemGroup-14D", "SemGrp-14D", PALETTE["orange"], "v"),
+            ("SemGroup-9D", "SemGroup-9D", PALETTE["sky_blue"], "^"),
+            ("SemGroup-12D", "SemGroup-12D", PALETTE["sky_blue"], "^"),
+            ("SemGroup-14D", "SemGroup-14D", PALETTE["orange"], "v"),
         ]
         x1 = np.arange(len(sem_items) + 1)
         vals1 = [sem[k]["prc_m"] for k, *_ in sem_items] + [p12_main[("Ours-9D", "P12")]["m2"]]
@@ -993,7 +993,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
     ]
     top_chans = supp_res["blocks"]["block5_occlusion_5fold"]["top12_channels"][:10]
     with plt.rc_context(PAPER_RC):
-        fig = plt.figure(figsize=(FIG_WIDTH_IN, 4.15), layout="constrained")
+        fig = plt.figure(figsize=(FIG_WIDTH_IN, 4.25), layout="constrained")
         gs = fig.add_gridspec(2, 2, width_ratios=[1.12, 1.0], height_ratios=[1.22, 3.6], wspace=0.06, hspace=0.34)
 
         ax_loso = fig.add_subplot(gs[:, 0])
@@ -1093,7 +1093,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_rest.grid(axis="x", linestyle="--", alpha=0.35)
         h_leg, l_leg = ax_gcs.get_legend_handles_labels()
         ax_rest.legend(
-            h_leg, l_leg, loc="upper center", bbox_to_anchor=(0.45, -0.20),
+            h_leg, l_leg, loc="upper center", bbox_to_anchor=(0.45, -0.26),
             ncol=2, fontsize=6.4, frameon=True, facecolor="white", edgecolor="#CBD5E1",
             borderpad=0.28, columnspacing=0.65, handletextpad=0.30,
         )

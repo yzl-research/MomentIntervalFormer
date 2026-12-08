@@ -16,7 +16,6 @@ gradient-norm clip 1.0, FP16 AMP with FP32 Branch B descriptors):
 """
 
 import argparse
-import glob
 import json
 import math
 import os
@@ -24,7 +23,6 @@ import subprocess
 import sys
 import time
 import traceback
-import zipfile
 
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar
@@ -37,21 +35,23 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
-
-try:
-    import pandas as pd
-except ImportError:
-    pd = None
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from moment_interval_former.model import ContinuousTimeEncoding, MomentIntervalFormer
+from moment_interval_former import MomentIntervalFormer, seed_everything
+from moment_interval_former.data import (
+    build_p12_disjoint_cache,
+    build_p19_cache,
+    build_pam_nooverlap,
+    disjoint_5fold_indices,
+    permute_dt_schedule,
+    standardize_splits,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -68,208 +68,8 @@ def default_data_root():
 
 
 # ---------------------------------------------------------------------------
-# Dataset Pipelines (Zero Leakage)
+# Dataset Fold Dispatcher (imports shared zero-leakage loaders from package)
 # ---------------------------------------------------------------------------
-
-
-def ensure_p12(data_root):
-    repo_dir = os.path.join(data_root, "Raindrop")
-    if not os.path.exists(repo_dir):
-        os.makedirs(data_root, exist_ok=True)
-        subprocess.run(
-            ["git", "clone", "--depth", "1", "https://github.com/mims-harvard/Raindrop.git", repo_dir],
-            check=True,
-        )
-    dpath = os.path.join(repo_dir, "P12data")
-    pt_file = os.path.join(dpath, "processed_data", "PTdict_list.npy")
-    if not os.path.exists(pt_file):
-        for s in ("set-a", "set-b", "set-c"):
-            sdir = os.path.join(dpath, "rawdata", s)
-            zpath = os.path.join(sdir, f"{s}.zip")
-            if os.path.exists(zpath):
-                with zipfile.ZipFile(zpath, "r") as zf:
-                    zf.extractall(sdir)
-            for r, _, fs in os.walk(sdir):
-                for fn in fs:
-                    if fn.endswith(".txt") and r != sdir:
-                        os.replace(os.path.join(r, fn), os.path.join(sdir, fn))
-        ps_dir = os.path.join(dpath, "process_scripts")
-        subprocess.run([sys.executable, "ParseData.py"], cwd=ps_dir, check=True)
-        subprocess.run([sys.executable, "IrregularSampling.py"], cwd=ps_dir, check=False)
-        subprocess.run([sys.executable, "remove_outliers.py"], cwd=ps_dir, check=True)
-    return dpath
-
-
-def build_p12_disjoint_cache(data_root):
-    cache = os.path.join(data_root, "p12_all_cache.npz")
-    if os.path.exists(cache):
-        d = np.load(cache)
-        return d["X"], d["M"], d["T"], d["S"], d["y"]
-    base = ensure_p12(data_root)
-    pdict = np.load(os.path.join(base, "processed_data", "PTdict_list.npy"), allow_pickle=True)
-    outcomes = np.load(os.path.join(base, "processed_data", "arr_outcomes.npy"), allow_pickle=True)
-    y = outcomes[:, -1].astype(np.int64) if outcomes.ndim == 2 else outcomes.astype(np.int64)
-    n_samples = len(pdict)
-    t_len, f_dim = pdict[0]["arr"].shape
-    d_stat = len(pdict[0]["extended_static"])
-    x_arr = np.zeros((n_samples, t_len, f_dim), dtype=np.float32)
-    t_arr = np.zeros((n_samples, t_len), dtype=np.float32)
-    s_arr = np.zeros((n_samples, d_stat), dtype=np.float32)
-    for k in range(n_samples):
-        rec = pdict[k]
-        x_arr[k] = rec["arr"]
-        t_arr[k] = np.asarray(rec["time"], dtype=np.float32).reshape(-1)[:t_len]
-        s_arr[k] = rec["extended_static"]
-    m_arr = (x_arr != 0.0).astype(np.float32)
-    os.makedirs(data_root, exist_ok=True)
-    np.savez(cache, X=x_arr, M=m_arr, T=t_arr, S=s_arr, y=y)
-    return x_arr, m_arr, t_arr, s_arr, y
-
-
-def resolve_p19_csv(data_root):
-    cands = [
-        os.path.join(data_root, "p19", "Dataset.csv"),
-        os.path.join(data_root, "Dataset.csv"),
-    ]
-    for p in cands:
-        if os.path.exists(p):
-            return p
-    hits = sorted(glob.glob(os.path.join(data_root, "**", "Dataset.csv"), recursive=True))
-    if hits:
-        return hits[0]
-    raise FileNotFoundError(f"Could not locate P19 Dataset.csv under {data_root}")
-
-
-def build_p19_cache(data_root):
-    cache = os.path.join(data_root, "p19_cache.npz")
-    if os.path.exists(cache):
-        d = np.load(cache)
-        return d["X"], d["M"], d["T"], d["S"], d["y"]
-    if pd is None:
-        raise ImportError("pandas is required to parse P19 Dataset.csv")
-    csv_path = resolve_p19_csv(data_root)
-    os.makedirs(data_root, exist_ok=True)
-    df = pd.read_csv(csv_path)
-    ts_cols = list(df.columns[2:36])
-    st_cols = ["Age", "Gender", "Unit1", "Unit2", "HospAdmTime", "ICULOS"]
-    pids = df["Patient_ID"].to_numpy()
-    _, idx_start, counts = np.unique(pids, return_index=True, return_counts=True)
-    order = np.argsort(idx_start)
-    idx_start, counts = idx_start[order], counts[order]
-    vals_all = df[ts_cols].to_numpy(dtype=np.float32)
-    t_all = df["Hour"].to_numpy(dtype=np.float32)
-    st_all = df[st_cols].to_numpy(dtype=np.float32)
-    y_all = df["SepsisLabel"].to_numpy(dtype=np.float32)
-    keep = (counts > 1) & (counts < 60)
-    n_stays = int(keep.sum())
-    x_arr = np.zeros((n_stays, 60, len(ts_cols)), dtype=np.float32)
-    m_arr = np.zeros((n_stays, 60, len(ts_cols)), dtype=np.float32)
-    t_arr = np.zeros((n_stays, 60), dtype=np.float32)
-    s_arr = np.zeros((n_stays, len(st_cols)), dtype=np.float32)
-    y_arr = np.zeros(n_stays, dtype=np.int64)
-    j = 0
-    for s0, ln in zip(idx_start, counts):
-        if 1 < ln < 60:
-            xw = vals_all[s0 : s0 + ln]
-            mw = (~np.isnan(xw)).astype(np.float32)
-            x_arr[j, :ln] = np.nan_to_num(xw, 0.0)
-            m_arr[j, :ln] = mw
-            t_arr[j, :ln] = np.nan_to_num(t_all[s0 : s0 + ln], 0.0)
-            s_arr[j] = np.nan_to_num(st_all[s0], 0.0)
-            y_arr[j] = 1 if y_all[s0 : s0 + ln].max() > 0 else 0
-            j += 1
-    np.savez(cache, X=x_arr, M=m_arr, T=t_arr, S=s_arr, y=y_arr)
-    return x_arr, m_arr, t_arr, s_arr, y_arr
-
-
-def discover_pam_dats(data_root):
-    roots = [
-        os.path.join(data_root, "pamap2"),
-        data_root,
-    ]
-    for r in roots:
-        if r and os.path.isdir(r):
-            cands = sorted(glob.glob(os.path.join(r, "**", "*.dat"), recursive=True))
-            proto = [p for p in cands if "optional" not in p.lower()]
-            pick = proto if len(proto) >= 8 else cands
-            if len(pick) >= 8:
-                return pick[:8]
-    raise FileNotFoundError("Could not locate 8 PAMAP2 .dat files")
-
-
-def build_pam_nooverlap(data_root, mask_seed=42):
-    suffix = "" if mask_seed == 42 else f"_s{mask_seed}"
-    cache = os.path.join(data_root, f"pam_no_subj{suffix}.npz")
-    if os.path.exists(cache):
-        d = np.load(cache)
-        return d["X"], d["M"], d["T"], d["y"], d["subj"]
-    dats = discover_pam_dats(data_root)
-    os.makedirs(data_root, exist_ok=True)
-    cols = [4, 5, 6, 10, 11, 12, 21, 22, 23, 27, 28, 29, 38, 39, 40, 44, 45]
-    keep_acts = {1: 0, 2: 1, 3: 2, 4: 3, 6: 4, 7: 5, 16: 6, 17: 7}
-    xs, ms, ts_l, ys, subjs = [], [], [], [], []
-    for sid, dfile in enumerate(dats[:8]):
-        arr = np.loadtxt(dfile)
-        acts = arr[:, 1].astype(int)
-        ts = arr[:, 0].astype(np.float32)
-        vals = arr[:, cols].astype(np.float32)
-        for i in range(0, len(arr) - 600 + 1, 600):
-            u, c = np.unique(acts[i : i + 600], return_counts=True)
-            maj = int(u[c.argmax()])
-            if maj in keep_acts:
-                xw = vals[i : i + 600]
-                mw = (~np.isnan(xw)).astype(np.float32)
-                xs.append(np.nan_to_num(xw, 0.0))
-                ms.append(mw)
-                ts_l.append((ts[i : i + 600] - ts[i]).astype(np.float32))
-                ys.append(keep_acts[maj])
-                subjs.append(sid)
-    x_arr = np.stack(xs).astype(np.float32)
-    m_arr = np.stack(ms).astype(np.float32)
-    t_arr = np.stack(ts_l).astype(np.float32)
-    y_arr = np.array(ys, dtype=np.int64)
-    subj_arr = np.array(subjs, dtype=np.int64)
-    rng = np.random.RandomState(mask_seed)
-    m_arr = m_arr * (rng.rand(*m_arr.shape) >= 0.6).astype(np.float32)
-    x_arr = x_arr * m_arr
-    np.savez(cache, X=x_arr, M=m_arr, T=t_arr, y=y_arr, subj=subj_arr)
-    return x_arr, m_arr, t_arr, y_arr, subj_arr
-
-
-def standardize_splits(xtr, mtr, ttr, str_, ytr, xva, mva, tva, sva, yva, xte, mte, tte, ste, yte):
-    obs_cnt = np.maximum(mtr.sum(axis=(0, 1)), 1.0)
-    mf = (xtr * mtr).sum(axis=(0, 1)) / obs_cnt
-    stdf = np.sqrt((((xtr - mf) * mtr) ** 2).sum(axis=(0, 1)) / obs_cnt)
-    stdf = np.where(stdf < 1e-6, 1.0, stdf)
-    has_s = str_.shape[-1] > 0
-    if has_s:
-        ms, ss = str_.mean(axis=0), str_.std(axis=0)
-        ss = np.where(ss < 1e-6, 1.0, ss)
-
-    def _norm(xa, ma, sa):
-        xn = np.nan_to_num(np.where(ma > 0, (xa - mf) / stdf, 0.0).astype(np.float32), 0.0)
-        sn = np.nan_to_num(((sa - ms) / ss).astype(np.float32), 0.0) if has_s else sa
-        return xn, ma, sn
-
-    xtr, mtr, str_ = _norm(xtr, mtr, str_)
-    xva, mva, sva = _norm(xva, mva, sva)
-    xte, mte, ste = _norm(xte, mte, ste)
-    return (
-        (xtr, mtr, ttr, str_, ytr),
-        (xva, mva, tva, sva, yva),
-        (xte, mte, tte, ste, yte),
-        xtr.shape[-1],
-        str_.shape[-1],
-    )
-
-
-def disjoint_5fold_indices(y, split_idx_1based):
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    folds = list(skf.split(np.zeros(len(y)), y))
-    trainval_idx, ite = folds[split_idx_1based - 1]
-    sss = StratifiedShuffleSplit(n_splits=1, test_size=0.125, random_state=42 + split_idx_1based)
-    tr_rel, va_rel = next(sss.split(np.zeros(len(trainval_idx)), y[trainval_idx]))
-    return trainval_idx[tr_rel], trainval_idx[va_rel], ite
 
 
 def get_fold_tensors(cache_data, ds_name, split_idx):
@@ -304,35 +104,9 @@ def get_fold_tensors(cache_data, ds_name, split_idx):
     raise ValueError(f"Unknown dataset: {ds_name}")
 
 
-def permute_dt_schedule(x, m, t, seed=42):
-    rng = np.random.RandomState(seed)
-    bsz = x.shape[0]
-    x_new = np.zeros_like(x)
-    m_new = np.zeros_like(m)
-    for i in range(bsz):
-        last_step = int(np.where(m[i].sum(axis=-1) > 0)[0].max()) if m[i].sum() > 0 else 0
-        if last_step <= 1:
-            x_new[i] = x[i]
-            m_new[i] = m[i]
-            continue
-        perm = rng.permutation(last_step + 1)
-        x_new[i, : last_step + 1] = x[i, perm]
-        m_new[i, : last_step + 1] = m[i, perm]
-    return x_new, m_new, t.copy()
-
-
 # ---------------------------------------------------------------------------
 # Calibration & Summary Metrics
 # ---------------------------------------------------------------------------
-
-
-def seed_everything(seed=42):
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
 
 
 def compute_ece(probs, y_true, num_classes=1, n_bins=15):
