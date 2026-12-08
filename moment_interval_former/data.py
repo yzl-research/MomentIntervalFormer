@@ -32,7 +32,11 @@ def ensure_p12(root="./data"):
                         os.replace(os.path.join(r, fn), os.path.join(sdir, fn))
         ps_dir = os.path.join(dpath, "process_scripts")
         subprocess.run(["python", "ParseData.py"], cwd=ps_dir, check=True)
-        subprocess.run(["python", "IrregularSampling.py"], cwd=ps_dir, check=False)
+        res = subprocess.run(["python", "IrregularSampling.py"], cwd=ps_dir, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(
+                f"IrregularSampling.py failed (rc={res.returncode}): {(res.stderr or res.stdout)[-400:]}"
+            )
         subprocess.run(["python", "remove_outliers.py"], cwd=ps_dir, check=True)
     return dpath
 
@@ -58,6 +62,7 @@ def build_p12_disjoint_cache(root="./data"):
     n_samples = len(pdict)
     t_len, f_dim = pdict[0]["arr"].shape
     d_stat = len(pdict[0]["extended_static"])
+    # Output tensor shapes: X,M (N, T, C), T (N, T), S (N, D_s), y (N,)
     x_arr = np.zeros((n_samples, t_len, f_dim), dtype=np.float32)
     t_arr = np.zeros((n_samples, t_len), dtype=np.float32)
     s_arr = np.zeros((n_samples, d_stat), dtype=np.float32)
@@ -93,6 +98,7 @@ def build_p19_cache(csv_path="./data/p19/Dataset.csv", cache="./data/p19_cache.n
     y_all = df["SepsisLabel"].to_numpy(dtype=np.float32)
     keep = (counts > 1) & (counts < 60)
     n_stays = int(keep.sum())
+    # Padded fixed-horizon ICU stays: X,M (N, 60, 34), T (N, 60), S (N, 6)
     x_arr = np.zeros((n_stays, 60, len(ts_cols)), dtype=np.float32)
     m_arr = np.zeros((n_stays, 60, len(ts_cols)), dtype=np.float32)
     t_arr = np.zeros((n_stays, 60), dtype=np.float32)
@@ -155,20 +161,20 @@ def build_pam_nooverlap(pam_dir="./data/pamap2", cache=None, mask_seed=42, data_
                 ts_l.append((ts[i : i + 600] - ts[i]).astype(np.float32))
                 ys.append(keep_acts[maj])
                 subjs.append(sid)
-    x_arr = np.stack(xs).astype(np.float32)
+    x_arr = np.stack(xs).astype(np.float32)  # (N, 600, 17)
     m_arr = np.stack(ms).astype(np.float32)
     t_arr = np.stack(ts_l).astype(np.float32)
     y_arr = np.array(ys, dtype=np.int64)
     subj_arr = np.array(subjs, dtype=np.int64)
     rng = np.random.RandomState(mask_seed)
-    m_arr = m_arr * (rng.rand(*m_arr.shape) >= 0.6).astype(np.float32)
+    m_arr = m_arr * (rng.rand(*m_arr.shape) >= 0.6).astype(np.float32)  # 60% uniform drop
     x_arr = x_arr * m_arr
     np.savez(cache, X=x_arr, M=m_arr, T=t_arr, y=y_arr, subj=subj_arr)
     return x_arr, m_arr, t_arr, y_arr, subj_arr
 
 
 def standardize_splits(xtr, mtr, ttr, str_, ytr, xva, mva, tva, sva, yva, xte, mte, tte, ste, yte):
-    """Standardize dynamic and static features strictly from training-fold observed statistics."""
+    """Standardize dynamic (N, T, C) and static (N, D_s) features from training stats alone."""
     obs_cnt = np.maximum(mtr.sum(axis=(0, 1)), 1.0)
     mf = (xtr * mtr).sum(axis=(0, 1)) / obs_cnt
     stdf = np.sqrt((((xtr - mf) * mtr) ** 2).sum(axis=(0, 1)) / obs_cnt)

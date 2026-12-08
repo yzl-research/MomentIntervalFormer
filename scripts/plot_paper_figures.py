@@ -74,7 +74,7 @@ def save_figure(
     return {"base_path": str(base_path), "outputs": outputs}
 
 
-# Native two-column MBEC \textwidth = 210mm - 32mm = 178mm = 7.0079 in
+# Full-width figure size (178 mm = 7.00 in)
 FIG_WIDTH_IN = 7.00
 
 
@@ -686,7 +686,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
                 labels_pam,
                 [official["PAM-NoOverlap"][k]["m1"] for k in models],
                 [official["PAM-NoOverlap"][k]["s1"] for k in models],
-                (87.5, 97.4),
+                (87.5, 97.6),
             ),
         ]
 
@@ -706,7 +706,9 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
                 )
                 ax.text(
                     mu + sd + (xlim[1] - xlim[0]) * 0.022, yi, f"{mu:.2f}",
-                    va="center", ha="left", fontsize=6.7, fontweight="bold" if is_best else "normal", color="#111827",
+                    va="center", ha="left", fontsize=7.2 if is_best else 6.6,
+                    fontweight="bold" if is_best else "normal",
+                    color="#000000" if is_best else "#334155",
                 )
             ax.set_yticks(y)
             ax.set_yticklabels(ylabels, fontsize=6.9)
@@ -742,7 +744,7 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
             )
 
         ax_t.set_xscale("log")
-        ax_t.set_xlim(9.0, 380000.0)
+        ax_t.set_xlim(9.0, 520000.0)
         ax_t.set_xticks([10, 100, 1000, 10000])
         ax_t.set_xticklabels([r"$10^1$", r"$10^2$", r"$10^3$", r"$10^4$"])
         ax_t.set_yticks(y)
@@ -756,9 +758,9 @@ def build_fig2_benchmarks(official: dict[str, dict[str, dict[str, Any]]], format
             for _, lbl, m_sym, _, col in cohort_specs
         ]
         ax_t.legend(
-            handles=t_handles, loc="lower right", ncol=2, fontsize=5.8,
+            handles=t_handles, loc="lower right", ncol=2, fontsize=5.6,
             frameon=True, facecolor="white", edgecolor="#CBD5E1",
-            borderpad=0.20, columnspacing=0.40, handletextpad=0.18,
+            borderpad=0.22, columnspacing=0.40, handletextpad=0.18,
         )
 
         handles = [
@@ -940,8 +942,8 @@ def build_fig4_dropout(main_res: dict[str, Any], mlp_base_res: dict[str, Any], f
 
         ax2.annotate(
             f"Ours-14D: {prc_14d:.2f}%",
-            xy=(50.0, prc_14d), xytext=(53.5, 44.6),
-            va="bottom", ha="left", fontsize=6.5, color=PALETTE["bluish_green"],
+            xy=(50.0, prc_14d), xytext=(53.5, 45.4),
+            va="bottom", ha="left", fontsize=6.5, fontweight="bold", color="#0F5132",
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.85),
         )
         ax2.annotate(
@@ -1070,6 +1072,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
             "NIDiasABP": ("NIDiasABP", "Cardio"),
         }
         yr = np.arange(len(rest))[::-1]
+        h_rest = 0.44
         y_labels_rest = []
         for yi, ch in zip(yr, rest):
             ma_m, ma_s = ch["missingness_aware_mean"], ch["missingness_aware_std"]
@@ -1077,17 +1080,17 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
             sig = "*" if ch["missingness_aware_ci"][0] > 0 else ""
             disp, dom = meta_map.get(ch["channel"], (ch["channel"], ""))
             y_labels_rest.append(f"{disp}{sig} ({dom})" if dom else f"{disp}{sig}")
-            ax_rest.errorbar(ma_m, yi + h / 2, xerr=ma_s, fmt="s", color=c_ma, capsize=2.2, markersize=4.3, elinewidth=1.0)
-            ax_rest.errorbar(vo_m, yi - h / 2, xerr=vo_s, fmt="o", color=c_vo, capsize=2.2, markersize=4.0, elinewidth=1.0)
+            ax_rest.errorbar(ma_m, yi + h_rest / 2, xerr=ma_s, fmt="s", color=c_ma, capsize=2.0, markersize=4.0, elinewidth=1.0)
+            ax_rest.errorbar(vo_m, yi - h_rest / 2, xerr=vo_s, fmt="o", color=c_vo, capsize=2.0, markersize=3.8, elinewidth=1.0)
             # Highlight RespRate divergence cleanly to the right of its error cap
             if ch["channel"] == "RespRate":
-                ax_rest.text(ma_m + ma_s + 0.14, yi + h / 2, f"+{ma_m:.2f} vs +{vo_m:.2f}%",
+                ax_rest.text(ma_m + ma_s + 0.14, yi + h_rest / 2, f"+{ma_m:.2f} vs +{vo_m:.2f}%",
                              va="center", ha="left", fontsize=6.5, fontweight="bold", color=c_ma)
 
         ax_rest.axvline(0.0, color="#64748B", linestyle=":", linewidth=0.9)
         ax_rest.set_yticks(yr)
         ax_rest.set_yticklabels(y_labels_rest, fontsize=6.9)
-        ax_rest.set_ylim(-0.75, len(rest) - 0.45)
+        ax_rest.set_ylim(-0.80, len(rest) - 0.38)
         ax_rest.set_xlim(-0.55, 2.65)
         ax_rest.set_xlabel(r"$\Delta$AUPRC Drop on Channel Occlusion (%)", fontsize=7.5)
         ax_rest.grid(axis="x", linestyle="--", alpha=0.35)
@@ -1116,10 +1119,21 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
 
 
 def main() -> None:
+    global OUT_DIR
     parser = argparse.ArgumentParser(description="Generate publication figures from ./results/ logs.")
     parser.add_argument("--eps", action="store_true", help="Also export EPS files alongside PDF and 600-DPI PNG.")
+    parser.add_argument("--pdf_only", action="store_true", help="Export PDF files only (no PNG/EPS).")
+    parser.add_argument("--skip_fig1", action="store_true", help="Skip recompiling Fig. 1 TikZ diagram.")
+    parser.add_argument("--out_dir", type=str, default=None, help="Output directory (defaults to ./figures_reproduced).")
     args = parser.parse_args()
-    formats = ("pdf", "eps", "png") if args.eps else ("pdf", "png")
+    if args.out_dir:
+        OUT_DIR = pathlib.Path(args.out_dir)
+    if args.pdf_only:
+        formats = ("pdf",)
+    elif args.eps:
+        formats = ("pdf", "eps", "png")
+    else:
+        formats = ("pdf", "png")
 
     main_res = parse_main_log(MAIN_LOG)
     disjoint_res = json.loads(DISJOINT_JSON.read_text(encoding="utf-8"))
@@ -1129,7 +1143,8 @@ def main() -> None:
     official = load_official_benchmarks(main_res, disjoint_res, cal_res)
 
     reports = []
-    reports.extend(build_fig1_architecture())
+    if not args.skip_fig1:
+        reports.extend(build_fig1_architecture())
     reports.extend(build_fig2_benchmarks(official, formats=formats))
     reports.extend(build_fig3_ablation(main_res, mlp_base_res, formats=formats))
     reports.extend(build_fig4_dropout(main_res, mlp_base_res, formats=formats))

@@ -41,6 +41,7 @@ def save_json(path, data):
 
 
 def eval_preds(model, loader, device, num_classes=1):
+    """Evaluate model probabilities and primary discrimination metrics on a DataLoader."""
     model.eval()
     preds, ys = [], []
     use_amp = device.type == "cuda"
@@ -49,7 +50,7 @@ def eval_preds(model, loader, device, num_classes=1):
         for xb, mb, tb, sb, yb in loader:
             xb, mb, tb, sb = xb.to(device), mb.to(device), tb.to(device), sb.to(device)
             with torch.amp.autocast(amp_dev, dtype=torch.float16, enabled=use_amp):
-                logits = model(xb, mb, tb, sb)
+                logits = model(xb, mb, tb, sb)  # (B,) binary or (B, num_classes)
             if num_classes == 1:
                 preds.append(torch.sigmoid(logits.float()).cpu().numpy())
             else:
@@ -95,6 +96,7 @@ def train_one_fold(model, tr, va, te, device, num_classes=1, epochs=20, bs=128, 
             scaler.step(opt)
             scaler.update()
         sched.step()
+        # Select checkpoint strictly by validation metric (AUROC on P12/P19, Acc on PAM)
         v1, _, _, _ = eval_preds(model, va_ld, device, num_classes)
         if v1 > best_v:
             best_v = v1

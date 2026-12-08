@@ -1,5 +1,6 @@
 """MomentIntervalFormer model and continuous-time observed-moment encoder."""
 
+import hashlib
 import math
 import torch
 import torch.nn as nn
@@ -15,7 +16,7 @@ class ContinuousTimeEncoding(nn.Module):
         self.register_buffer("div", div, persistent=False)
 
     def forward(self, t):
-        ang = t.unsqueeze(-1) * self.div.view(*([1] * t.ndim), -1)
+        ang = t.unsqueeze(-1) * self.div.view(*([1] * t.ndim), -1)  # (..., d_model // 2)
         return torch.cat([torch.sin(ang), torch.cos(ang)], dim=-1)
 
 
@@ -155,7 +156,7 @@ class MomentIntervalFormer(nn.Module):
                 return torch.stack(
                     [obs_rate, log_cnt, obs_mean, obs_std, obs_min, obs_max, last_val, recency, obs_span],
                     dim=-1,
-                )
+                )  # (B, C, 9)
 
             prev_idx = torch.cummax(torch.where(mf > 0.5, idx, -1), dim=1).values
             prev_shift = torch.cat(
@@ -215,25 +216,32 @@ class MomentIntervalFormer(nn.Module):
                     half_shift,
                 ],
                 dim=-1,
-            )
+            )  # (B, C, 14)
 
-
-    def _get_perm_row(self, x_row, m_row, t_row, sv_row):
+    def _get_perm_row(self, x_row, m_row, t_row, sv_row, sample_idx=None):
         nz = torch.nonzero(sv_row, as_tuple=False)
         last_step = int(nz[-1].item()) if nz.numel() > 0 else 0
         t_len = int(x_row.size(0))
         if last_step <= 1:
             return torch.arange(t_len, dtype=torch.long)
 
-        m_count = int(round(float(m_row[: last_step + 1].sum().item())))
-        x_sig = int(round(float(x_row[: last_step + 1].abs().sum().item()) * 100.0))
-        t_sig = int(round(float(t_row[: last_step + 1].sum().item()) * 10.0))
-        key = (last_step, m_count, x_sig, t_sig)
+        if sample_idx is not None:
+            key = ("idx", int(sample_idx), last_step)
+        else:
+            h = hashlib.blake2b(digest_size=16)
+            for arr in (x_row, m_row, t_row):
+                h.update(arr[: last_step + 1].detach().cpu().contiguous().float().numpy().tobytes())
+            key = ("hash", last_step, h.digest())
+
         cached = self._perm_cache.get(key)
         if cached is not None:
             return cached
 
-        seed = (self.shuf_base_seed * 1315423911 + last_step * 10007 + m_count * 97 + x_sig * 31 + t_sig * 17) & 0x7FFFFFFF
+        digest_seed = int.from_bytes(
+            hashlib.blake2b(repr(key).encode("utf-8"), digest_size=8).digest(),
+            "little",
+        )
+        seed = (self.shuf_base_seed * 1315423911 ^ digest_seed) & 0x7FFFFFFF
         gen = torch.Generator(device="cpu").manual_seed(int(seed))
         perm_head = torch.randperm(last_step + 1, generator=gen, dtype=torch.long)
         perm_full = torch.arange(t_len, dtype=torch.long)
@@ -262,7 +270,7 @@ class MomentIntervalFormer(nn.Module):
             sv = sv.clone()
             sv[~sv.any(dim=-1), 0] = True
 
-        vp = self.val_proj(torch.cat([x, m], dim=-1))
+        vp = self.val_proj(torch.cat([x, m], dim=-1))  # (B, T, d_model)
         if self.val_norm is not None:
             vp = self.val_norm(vp)
         if self.norm_te_scale is not None:
@@ -273,9 +281,9 @@ class MomentIntervalFormer(nn.Module):
         else:
             te = self.time_enc(t).to(vp.dtype)
         h = self.drop(vp + te)
-        h = self.norm(self.encoder(h, src_key_padding_mask=~sv))
+        h = self.norm(self.encoder(h, src_key_padding_mask=~sv))  # (B, T, d_model)
         w = sv.unsqueeze(-1).to(h.dtype)
-        h_temp = (h * w).sum(dim=1) / w.sum(dim=1).clamp(min=1.0)
+        h_temp = (h * w).sum(dim=1) / w.sum(dim=1).clamp(min=1.0)  # (B, d_model)
         feats = [h_temp]
         cw = None
         unobs_mass = None
@@ -311,9 +319,9 @@ class MomentIntervalFormer(nn.Module):
             cw = torch.softmax(attn_logits, dim=1).to(zc.dtype)
             if return_unobs_mass:
                 unobs_mass = (cw.squeeze(-1) * (~obs_mask_c).float()).sum(dim=1)
-            h_attn = (zc * cw).sum(dim=1)
+            h_attn = (zc * cw).sum(dim=1)  # (B, d_c)
             obs_c = obs_mask_c.unsqueeze(-1).to(zc.dtype)
-            h_mean = (zc * obs_c).sum(dim=1) / obs_c.sum(dim=1).clamp(min=1.0)
+            h_mean = (zc * obs_c).sum(dim=1) / obs_c.sum(dim=1).clamp(min=1.0)  # (B, d_c)
             feats.extend([h_attn, h_mean])
 
         if self.has_stat:
