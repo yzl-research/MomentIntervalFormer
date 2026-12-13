@@ -1038,21 +1038,20 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         c_vo = PALETTE["blue"]
         h = 0.34
 
-        # Top mini-axis: GCS (* marks 95% fold int. > 0)
+        # Top mini-axis: GCS (mean +/- SD; no significance markers)
         gcs = top_chans[0]
-        gcs_sig = "*" if gcs["missingness_aware_ci"][0] > 0 else ""
         ax_gcs.errorbar(gcs["missingness_aware_mean"], 0 + h / 2, xerr=gcs["missingness_aware_std"],
                         fmt="s", color=c_ma, capsize=2.5, markersize=4.8, elinewidth=1.1, label="Missingness-Aware (X=0, M=0)")
         ax_gcs.errorbar(gcs["value_only_mean"], 0 - h / 2, xerr=gcs["value_only_std"],
                         fmt="o", color=c_vo, capsize=2.5, markersize=4.4, elinewidth=1.1, label="Value-Only (X=0, M=1)")
         ax_gcs.set_yticks([0])
-        ax_gcs.set_yticklabels([f"GCS{gcs_sig} (Neuro)"], fontsize=7.0, fontweight="bold")
+        ax_gcs.set_yticklabels(["GCS (Neuro)"], fontsize=7.0, fontweight="bold")
         ax_gcs.set_ylim(-0.62, 0.96)
         ax_gcs.set_xlim(7.5, 13.5)
         ax_gcs.tick_params(axis="x", labelsize=6.5, pad=1)
         ax_gcs.set_xlabel("GCS scale (7.5–13.5%, separate upper axis)", fontsize=6.5, labelpad=1.5)
         ax_gcs.grid(axis="x", linestyle="--", alpha=0.35)
-        ax_gcs.set_title("(b) P12 Occlusion ($\\Delta$AUPRC %, * 95% fold int. > 0)", fontsize=7.4, fontweight="bold", loc="left", pad=8)
+        ax_gcs.set_title("(b) P12 Occlusion ($\\Delta$AUPRC %, mean $\\pm$ SD)", fontsize=7.4, fontweight="bold", loc="left", pad=8)
         ax_gcs.text(gcs["missingness_aware_mean"], 0.38, f"+{gcs['missingness_aware_mean']:.2f}$\\pm${gcs['missingness_aware_std']:.2f}%",
                     ha="center", va="bottom", fontsize=6.5, color=c_ma)
 
@@ -1077,9 +1076,8 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         for yi, ch in zip(yr, rest):
             ma_m, ma_s = ch["missingness_aware_mean"], ch["missingness_aware_std"]
             vo_m, vo_s = ch["value_only_mean"], ch["value_only_std"]
-            sig = "*" if ch["missingness_aware_ci"][0] > 0 else ""
             disp, dom = meta_map.get(ch["channel"], (ch["channel"], ""))
-            y_labels_rest.append(f"{disp}{sig} ({dom})" if dom else f"{disp}{sig}")
+            y_labels_rest.append(f"{disp} ({dom})" if dom else disp)
             ax_rest.errorbar(ma_m, yi + h_rest / 2, xerr=ma_s, fmt="s", color=c_ma, capsize=2.0, markersize=4.0, elinewidth=1.0)
             ax_rest.errorbar(vo_m, yi - h_rest / 2, xerr=vo_s, fmt="o", color=c_vo, capsize=2.0, markersize=3.8, elinewidth=1.0)
             # Highlight RespRate divergence cleanly to the right of its error cap

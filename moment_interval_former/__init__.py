@@ -1,19 +1,35 @@
 """MomentIntervalFormer package for irregular physiological time-series classification."""
 
-from .model import ContinuousTimeEncoding, MomentIntervalFormer
-from .training import (
-    count_params,
-    eval_preds,
+from .stats import (
     holm_bonferroni,
-    load_json,
     nadeau_bengio_corrected_t,
-    paired_bootstrap_pvalue,
     paired_test_summary,
-    save_json,
-    seed_everything,
     summarize_folds,
-    train_one_fold,
 )
+
+_MODEL_EXPORTS = {"ContinuousTimeEncoding", "MomentIntervalFormer"}
+_TRAINING_EXPORTS = {
+    "count_params",
+    "eval_preds",
+    "load_json",
+    "paired_bootstrap_pvalue",
+    "save_json",
+    "seed_everything",
+    "train_one_fold",
+}
+
+
+def __getattr__(name):
+    if name in _MODEL_EXPORTS:
+        from . import model
+
+        return getattr(model, name)
+    if name in _TRAINING_EXPORTS:
+        from . import training
+
+        return getattr(training, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "ContinuousTimeEncoding",

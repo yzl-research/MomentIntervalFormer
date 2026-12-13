@@ -1,15 +1,15 @@
 """Recompute all exploratory Nadeau-Bengio (2003) statistics from archived ./results/ logs.
 
-Reproduces every p_NB, within-benchmark Holm-adjusted p_NB,H, paired Cohen's d,
-and fold win count (W/K) reported across Tables 1, 4, A2, and B1--B4 without
-modifying any trained checkpoints or cached logs.
+Lightweight CPU-only script (NumPy + SciPy only; no PyTorch or Matplotlib required)
+reproducing every p_NB, within-benchmark Holm-adjusted p_NB,H, paired Cohen's d,
+and fold win count (W/K) across Tables 1, 4, A2, and B1--B4.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import math
+import json
 import pathlib
 import re
 import sys
@@ -21,21 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from moment_interval_former import holm_bonferroni, nadeau_bengio_corrected_t, summarize_folds
-from scripts.plot_paper_figures import (
-    DISJOINT_JSON,
-    MAIN_LOG,
-    OFF_P12_COMP_JSON,
-    OFF_P12_HIP_JSON,
-    OFF_P12_SEFT_JSON,
-    OFF_P19_P1_JSON,
-    OFF_P19_P2_JSON,
-    OFF_PAM_P1_JSON,
-    OFF_PAM_P2_JSON,
-    CAL_JSON,
-    load_official_benchmarks,
-    parse_main_log,
-)
+from moment_interval_former.stats import holm_bonferroni, nadeau_bengio_corrected_t, summarize_folds
 
 
 def _load_json(path: pathlib.Path) -> dict:
@@ -46,8 +32,74 @@ def _parse_official_p12_ours9d_auprc(main_log_path: pathlib.Path) -> list[float]
     txt = main_log_path.read_text(encoding="utf-8", errors="ignore")
     m = re.search(r"--> \[Ours-9D \| P12\].*?raw2=\[([^\]]+)\]", txt)
     if not m:
-        raise RuntimeError("Could not locate raw2 for [Ours-9D | P12] in main_benchmarks_log.txt")
+        raise RuntimeError(f"Could not locate raw2 for [Ours-9D | P12] in {main_log_path}")
     return [float(x.strip()) for x in m.group(1).split(",")]
+
+
+def _load_official_benchmarks(results_dir: pathlib.Path) -> dict[str, dict[str, dict]]:
+    """Assemble the 4-dataset x 6-comparator dictionary strictly relative to results_dir."""
+    off_dir = results_dir / "official_baselines"
+    disjoint_res = _load_json(results_dir / "p12_disjoint_and_pam_checks.json")
+    cal_res = _load_json(results_dir / "calibration_and_unified_controls.json")
+
+    p12_c = _load_json(off_dir / "official_p12_baselines_results.json")
+    p12_s = _load_json(off_dir / "official_seft_results.json")
+    p12_h = _load_json(off_dir / "official_p12_hipatch_results.json")
+    p19_1 = _load_json(off_dir / "official_p19_baselines_results.json")
+    p19_2 = _load_json(off_dir / "official_p19_hipatch_results.json")
+    pam_1 = _load_json(off_dir / "official_pam_baselines_results.json")
+    pam_2 = _load_json(off_dir / "official_pam_hipatch_results.json")
+
+    def _cal_entry(ds_cal: str, mk: str) -> dict:
+        e = cal_res["part_a"][ds_cal][mk]
+        return {"raw1": e["raw_m1"], "raw2": e["raw_m2"], "m1": e["m1"], "s1": e["m1_std"], "m2": e["m2"], "s2": e["m2_std"]}
+
+    return {
+        "P12-Disjoint": {
+            "V0": disjoint_res["p12_disjoint"]["V0"],
+            "SeFT": p12_s["models"]["SeFT-Official"],
+            "mTAND": p12_c["models"]["mTAND-Official+Static"],
+            "Raindrop_v2": p12_c["models"]["Raindrop_v2-Aligned"],
+            "Warpformer": p12_c["models"]["Warpformer-Official+Static"],
+            "Hi-Patch": p12_h["models"]["Hi-Patch-Official"],
+            "Ours-9D": disjoint_res["p12_disjoint"]["Ours-9D"],
+            "Ours-14D": disjoint_res["p12_disjoint"]["Ours-14D"],
+            "Ours-14D-NoGate": _cal_entry("P12-Disjoint", "Ours-14D-NoGate"),
+        },
+        "P19-Disjoint": {
+            "V0": _cal_entry("P19-Disjoint", "V0"),
+            "SeFT": p19_1["models"]["SeFT-Official"],
+            "mTAND": p19_1["models"]["mTAND-Official+Static"],
+            "Raindrop_v2": p19_1["models"]["Raindrop_v2-Aligned"],
+            "Warpformer": p19_1["models"]["Warpformer-Official+Static"],
+            "Hi-Patch": p19_2["models"]["Hi-Patch-Official"],
+            "Ours-9D": _cal_entry("P19-Disjoint", "Ours-9D"),
+            "Ours-14D": _cal_entry("P19-Disjoint", "Ours-14D"),
+            "Ours-14D-NoGate": _cal_entry("P19-Disjoint", "Ours-14D-NoGate"),
+        },
+        "PAM-NoOverlap": {
+            "V0": _cal_entry("PAM-NoOverlap", "V0"),
+            "SeFT": pam_1["datasets"]["PAM-NoOverlap"]["SeFT-Official"],
+            "mTAND": pam_1["datasets"]["PAM-NoOverlap"]["mTAND-Official"],
+            "Raindrop_v2": pam_1["datasets"]["PAM-NoOverlap"]["Raindrop_v2-Aligned"],
+            "Warpformer": pam_1["datasets"]["PAM-NoOverlap"]["Warpformer-Official"],
+            "Hi-Patch": pam_2["datasets"]["PAM-NoOverlap"]["Hi-Patch-Official"],
+            "Ours-9D": _cal_entry("PAM-NoOverlap", "Ours-9D"),
+            "Ours-14D": _cal_entry("PAM-NoOverlap", "Ours-14D"),
+            "Ours-14D-NoGate": _cal_entry("PAM-NoOverlap", "Ours-14D-NoGate"),
+        },
+        "PAM-LOSO": {
+            "V0": _cal_entry("PAM-LOSO", "V0"),
+            "SeFT": pam_1["datasets"]["PAM-LOSO"]["SeFT-Official"],
+            "mTAND": pam_1["datasets"]["PAM-LOSO"]["mTAND-Official"],
+            "Raindrop_v2": pam_1["datasets"]["PAM-LOSO"]["Raindrop_v2-Aligned"],
+            "Warpformer": pam_1["datasets"]["PAM-LOSO"]["Warpformer-Official"],
+            "Hi-Patch": pam_2["datasets"]["PAM-LOSO"]["Hi-Patch-Official"],
+            "Ours-9D": _cal_entry("PAM-LOSO", "Ours-9D"),
+            "Ours-14D": _cal_entry("PAM-LOSO", "Ours-14D"),
+            "Ours-14D-NoGate": _cal_entry("PAM-LOSO", "Ours-14D-NoGate"),
+        },
+    }
 
 
 def _nb_diff_p(diffs: np.ndarray, ratio: float) -> float:
@@ -61,22 +113,17 @@ def _nb_diff_p(diffs: np.ndarray, ratio: float) -> float:
 
 def print_main_and_appendix_tables(results_dir: pathlib.Path) -> None:
     """Print Tables B1, B3, and B4 (4 datasets x 6 baselines + internal comparisons)."""
-    main_res = parse_main_log(results_dir / "main_benchmarks_log.txt")
-    disjoint_res = _load_json(results_dir / "p12_disjoint_and_pam_checks.json")
-    cal_res = _load_json(results_dir / "calibration_and_unified_controls.json")
-    official = load_official_benchmarks(main_res, disjoint_res, cal_res)
-
-    # Ensure Ours-14D-NoGate is included from calibration part_a across all 4 benchmarks.
+    official = _load_official_benchmarks(results_dir)
     ds_map = {
-        "P12-Disjoint": ("P12-Disjoint", 2.0 / 7.0, "AUROC", "AUPRC"),
-        "P19-Disjoint": ("P19-Disjoint", 2.0 / 7.0, "AUROC", "AUPRC"),
-        "PAM-NoOverlap": ("PAM-NoOverlap", 2.0 / 7.0, "Acc", "Macro-F1"),
-        "PAM-LOSO": ("PAM-LOSO", 1.0 / 6.0, "Acc", "Macro-F1"),
+        "P12-Disjoint": (2.0 / 7.0, "AUROC", "AUPRC"),
+        "P19-Disjoint": (2.0 / 7.0, "AUROC", "AUPRC"),
+        "PAM-NoOverlap": (2.0 / 7.0, "Acc", "Macro-F1"),
+        "PAM-LOSO": (1.0 / 6.0, "Acc", "Macro-F1"),
     }
     baselines = ["V0", "SeFT", "mTAND", "Raindrop_v2", "Warpformer", "Hi-Patch"]
 
     print("=== Tables B1 / B3 / B4: 4-Dataset Cross-Cohort Benchmarks (Ref: Ours-9D) ===")
-    for ds_name, (cal_key, ratio, m1_name, m2_name) in ds_map.items():
+    for ds_name, (ratio, m1_name, m2_name) in ds_map.items():
         ref = official[ds_name]["Ours-9D"]
         ref_summ = summarize_folds(ref["raw1"], ref["raw2"], m1_name, m2_name)
         print(
@@ -98,11 +145,7 @@ def print_main_and_appendix_tables(results_dir: pathlib.Path) -> None:
             )
 
         for variant in ["Ours-14D", "Ours-14D-NoGate"]:
-            entry = (
-                official[ds_name][variant]
-                if variant in official[ds_name]
-                else {"raw1": cal_res["part_a"][cal_key][variant]["raw_m1"], "raw2": cal_res["part_a"][cal_key][variant]["raw_m2"]}
-            )
+            entry = official[ds_name][variant]
             r1 = nadeau_bengio_corrected_t(entry["raw1"], ref["raw1"], ratio)
             r2 = nadeau_bengio_corrected_t(entry["raw2"], ref["raw2"], ratio)
             print(
@@ -110,7 +153,6 @@ def print_main_and_appendix_tables(results_dir: pathlib.Path) -> None:
                 f"| {m2_name}: p_NB={r2['p_nb']:.4f}, W/K={r2['wins']}/{r2['k']}"
             )
 
-    # Additional P12 graph repositories (Table B3)
     ref_p12 = official["P12-Disjoint"]["Ours-9D"]
     tp = _load_json(results_dir / "official_baselines" / "official_tpatchgnn_results.json")["models"]["t-PatchGNN-Official"]
     tc = _load_json(results_dir / "official_baselines" / "official_p12_timecheat_results.json")["models"]["TimeCHEAT-Official"]
