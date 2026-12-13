@@ -164,6 +164,31 @@ def paired_test_summary(cand_raw, ref_raw):
     return {"p_t": round(float(p_val), 6), "cohen_d": round(d_val, 2)}
 
 
+def nadeau_bengio_corrected_t(cand_raw, ref_raw, test_train_ratio):
+    """Exploratory Nadeau-Bengio (2003) overlap-corrected paired t-test across CV folds."""
+    a = np.asarray(cand_raw, dtype=np.float64)
+    b = np.asarray(ref_raw, dtype=np.float64)
+    k = len(b)
+    diff = b - a
+    sd = float(diff.std(ddof=1)) if k > 1 else 0.0
+    d_val = float(diff.mean() / sd) if sd > 1e-12 else 0.0
+    if k <= 1:
+        return {"p_nb": 1.0, "cohen_d": 0.0, "wins": int(np.sum(diff > 0.0)), "k": int(k)}
+    var_diff = float(diff.var(ddof=1))
+    se_corr = math.sqrt((1.0 / k + float(test_train_ratio)) * var_diff)
+    if se_corr <= 1e-12:
+        p_val = 1.0 if abs(float(diff.mean())) <= 1e-12 else 0.0
+    else:
+        t_stat = abs(float(diff.mean()) / se_corr)
+        p_val = float(2.0 * t_dist.sf(t_stat, df=k - 1))
+    return {
+        "p_nb": round(p_val, 6),
+        "cohen_d": round(d_val, 2),
+        "wins": int(np.sum(diff > 0.0)),
+        "k": int(k),
+    }
+
+
 def paired_bootstrap_pvalue(y, p_ours, p_base, num_classes=1, n_boot=2000, seed=42, clusters=None):
     """Two-sided paired out-of-fold bootstrap comparison (cluster-level when clusters is given)."""
     rng = np.random.RandomState(seed)

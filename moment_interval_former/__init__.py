@@ -6,6 +6,7 @@ from .training import (
     eval_preds,
     holm_bonferroni,
     load_json,
+    nadeau_bengio_corrected_t,
     paired_bootstrap_pvalue,
     paired_test_summary,
     save_json,
@@ -25,6 +26,7 @@ __all__ = [
     "train_one_fold",
     "summarize_folds",
     "paired_test_summary",
+    "nadeau_bengio_corrected_t",
     "holm_bonferroni",
     "paired_bootstrap_pvalue",
 ]

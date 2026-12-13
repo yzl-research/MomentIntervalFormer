@@ -1052,7 +1052,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         ax_gcs.tick_params(axis="x", labelsize=6.5, pad=1)
         ax_gcs.set_xlabel("GCS scale (7.5–13.5%, separate upper axis)", fontsize=6.5, labelpad=1.5)
         ax_gcs.grid(axis="x", linestyle="--", alpha=0.35)
-        ax_gcs.set_title("(b) P12 Occlusion ($\\Delta$AUPRC %, * 95% CI > 0)", fontsize=7.4, fontweight="bold", loc="left", pad=8)
+        ax_gcs.set_title("(b) P12 Occlusion ($\\Delta$AUPRC %, * 95% fold int. > 0)", fontsize=7.4, fontweight="bold", loc="left", pad=8)
         ax_gcs.text(gcs["missingness_aware_mean"], 0.38, f"+{gcs['missingness_aware_mean']:.2f}$\\pm${gcs['missingness_aware_std']:.2f}%",
                     ha="center", va="bottom", fontsize=6.5, color=c_ma)
 
