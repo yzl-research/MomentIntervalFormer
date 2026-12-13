@@ -69,7 +69,7 @@ def save_figure(
     outputs = []
     for fmt in formats:
         out_p = base_path.with_suffix(f".{fmt}")
-        fig.savefig(out_p, format=fmt, dpi=dpi, facecolor="white")
+        fig.savefig(out_p, format=fmt, dpi=dpi, facecolor="white", bbox_inches="tight", pad_inches=0.04)
         outputs.append({"path": str(out_p), "format": fmt})
     return {"base_path": str(base_path), "outputs": outputs}
 
