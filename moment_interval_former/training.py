@@ -122,7 +122,7 @@ def holm_bonferroni(pvals):
 
 
 def summarize_folds(vals_a, vals_b=None, name_a="AUROC", name_b="AUPRC"):
-    """Compute sample mean, ddof=1 standard deviation, and 95% t-distribution CI."""
+    """Compute sample mean, ddof=1 standard deviation, and exploratory 95% fold-dispersion interval."""
     arr_a = np.asarray(vals_a, dtype=np.float64)
     n = len(arr_a)
     m_a = float(arr_a.mean())
@@ -154,7 +154,7 @@ def summarize_folds(vals_a, vals_b=None, name_a="AUROC", name_b="AUPRC"):
 
 
 def paired_test_summary(cand_raw, ref_raw):
-    """Two-sided paired t-test and paired Cohen's d (ddof=1)."""
+    """Legacy uncorrected two-sided paired t-test and Cohen's d (ddof=1); use nadeau_bengio_corrected_t for CV folds."""
     a = np.asarray(cand_raw, dtype=np.float64)
     b = np.asarray(ref_raw, dtype=np.float64)
     diff = b - a
