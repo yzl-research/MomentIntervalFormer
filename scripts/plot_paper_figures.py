@@ -237,7 +237,7 @@ def _arrow(
     )
 
 
-def build_fig1_architecture() -> list[dict[str, Any]]:
+def build_fig1_architecture(formats: tuple[str, ...] = ("pdf", "png")) -> list[dict[str, Any]]:
     """Build Fig. 1 from TikZ (fig1_architecture.tex) when pdflatex is available, else Matplotlib fallback."""
     tex_src = SCRIPTS_DIR / "fig1_architecture.tex"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -256,11 +256,11 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
             outputs = [{"path": str(pdf_path), "format": "pdf"}]
             pdftops = shutil.which("pdftops")
             pdftoppm = shutil.which("pdftoppm")
-            if pdftops:
+            if "eps" in formats and pdftops:
                 eps_path = OUT_DIR / "fig1_architecture.eps"
                 subprocess.run([pdftops, "-eps", str(pdf_path), str(eps_path)], check=True)
                 outputs.append({"path": str(eps_path), "format": "eps"})
-            if pdftoppm:
+            if "png" in formats and pdftoppm:
                 subprocess.run(
                     [pdftoppm, "-png", "-r", "600", "-singlefile", str(pdf_path), str(OUT_DIR / "fig1_architecture")],
                     check=True,
@@ -572,7 +572,7 @@ def build_fig1_architecture() -> list[dict[str, Any]]:
 
         _arrow(ax, 0.889, 0.350, 0.889, 0.260, purple)
 
-        rep = save_figure(fig, OUT_DIR / "fig1_architecture", formats=("pdf", "eps", "png"), dpi=600)
+        rep = save_figure(fig, OUT_DIR / "fig1_architecture", formats=formats, dpi=600)
         plt.close(fig)
         return [rep]
 
@@ -1142,7 +1142,7 @@ def main() -> None:
 
     reports = []
     if not args.skip_fig1:
-        reports.extend(build_fig1_architecture())
+        reports.extend(build_fig1_architecture(formats=formats))
     reports.extend(build_fig2_benchmarks(official, formats=formats))
     reports.extend(build_fig3_ablation(main_res, mlp_base_res, formats=formats))
     reports.extend(build_fig4_dropout(main_res, mlp_base_res, formats=formats))
