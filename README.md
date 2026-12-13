@@ -24,6 +24,7 @@ MomentIntervalFormer/
 │   ├── eval_calibration_and_ablations.py       # Unified calibration (Brier/ECE via Platt/Temp scaling) & Table B2(A--B) controls
 │   ├── eval_fp32_runtime.py                    # Isolated pure-FP32 (use_amp=False) default & matched-small-batch timing benchmark
 │   ├── eval_convergence_probes.py              # P19 mTAND diagnostic probes & 50-epoch P12 convergence checks
+│   ├── recompute_paper_stats.py                # Recomputes all exploratory Nadeau-Bengio p_NB / p_NB,H tables from ./results/
 │   ├── plot_paper_figures.py                   # Regenerates Figs. 1--5 (PDF, 600-DPI PNG; optional EPS) from ./results/
 │   ├── fig1_architecture.tex                   # Standalone TikZ architecture diagram for Fig. 1
 │   └── official_baselines/                     # 4-dataset x 5-official-repository benchmark + P12 diagnostics
@@ -90,6 +91,7 @@ All external baseline runs execute the unmodified core architectures from five c
 | `scripts/eval_calibration_and_ablations.py` | `results/calibration_and_unified_controls.json` | Tables 1, 4, B2(A--B), B3--B4; Figs. 2, 5(a) |
 | `scripts/eval_fp32_runtime.py` | `results/fp32_runtime_benchmark.json` | Table 2, Abstract, Sect. 2.2, 4.3, Conclusion |
 | `scripts/eval_convergence_probes.py` | `results/supplementary_convergence_probes.json` | Sect. 3.1 (mTAND P19 diagnostics) & Sect. 4.3 (50-epoch convergence) |
+| `scripts/recompute_paper_stats.py` | Reads `./results/*` | Reproduces exploratory $p_{\text{NB}}$, $p_{\text{NB,H}}$, Cohen's $d$, and $W/K$ for Tables A2, B1--B4 |
 | `scripts/plot_paper_figures.py` | Reads `./results/*` | Writes Figs. 1--5 to `./figures_reproduced/` |
 
 ## Public Datasets
@@ -110,6 +112,7 @@ python scripts/eval_occlusion_and_controls.py --smoke_test
 python scripts/eval_calibration_and_ablations.py --smoke_test
 python scripts/eval_fp32_runtime.py --smoke_test
 python scripts/eval_convergence_probes.py --smoke_test
+python scripts/recompute_paper_stats.py
 python scripts/plot_paper_figures.py
 ```
 

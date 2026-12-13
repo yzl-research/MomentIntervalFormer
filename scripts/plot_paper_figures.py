@@ -1038,7 +1038,7 @@ def build_fig5_loso_and_occlusion(official: dict[str, dict[str, dict[str, Any]]]
         c_vo = PALETTE["blue"]
         h = 0.34
 
-        # Top mini-axis: GCS (* marks 95% CI > 0)
+        # Top mini-axis: GCS (* marks 95% fold int. > 0)
         gcs = top_chans[0]
         gcs_sig = "*" if gcs["missingness_aware_ci"][0] > 0 else ""
         ax_gcs.errorbar(gcs["missingness_aware_mean"], 0 + h / 2, xerr=gcs["missingness_aware_std"],
