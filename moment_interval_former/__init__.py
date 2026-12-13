@@ -3,7 +3,6 @@
 from .stats import (
     holm_bonferroni,
     nadeau_bengio_corrected_t,
-    paired_test_summary,
     summarize_folds,
 )
 
@@ -41,7 +40,6 @@ __all__ = [
     "eval_preds",
     "train_one_fold",
     "summarize_folds",
-    "paired_test_summary",
     "nadeau_bengio_corrected_t",
     "holm_bonferroni",
     "paired_bootstrap_pvalue",
